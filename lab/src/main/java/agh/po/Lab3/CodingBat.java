@@ -1,5 +1,8 @@
 package agh.po.Lab3;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class CodingBat {
 
     //warmup
@@ -32,6 +35,34 @@ public class CodingBat {
     String helloName(String name) {
         return "Hello "+ name + "!";
     }
+
+    public Map<String, String> mapAB2(Map<String, String> map) {
+        String a = map.get("a");
+        String b = map.get("b");
+
+        if (a != null && b != null && a.equals(b)) {
+            map.remove("a");
+            map.remove("b");
+        }
+        return map;
+    }
+
+    public Map<String, Integer> wordCount(String[] strings) {
+        Map<String,Integer> map = new HashMap<String, Integer>();
+
+        for (int i = 0; i < strings.length; i++) {
+            String s = strings[i];
+
+            if (map.containsKey(s)) {
+                map.compute(s, (k, x) -> x + 1);
+            } else {
+                map.put(s , 1);
+            }
+        }
+        return map;
+    }
+
+
     public static void main(String[] args) {
         CodingBat cb = new CodingBat();
         boolean b = cb.sleepIn(true, false);
@@ -43,4 +74,6 @@ public class CodingBat {
         String b4 = cb.helloName("ma");
 
     }
+
+
 }
