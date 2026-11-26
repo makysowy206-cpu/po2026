@@ -1,6 +1,9 @@
 package agh.po.symulator;
 
+import static java.lang.Math.pow;
+
 public class Pozycja {
+
 
     private double x;
     private double y;
@@ -25,5 +28,29 @@ public class Pozycja {
 
     public String getPozycja() {
         return "(" + x + ", " + y + ")";
+    }
+
+
+    public void Przemieszczenie (double dt, double V, Pozycja cel ){
+
+        double roznicaX = cel.getX() - x;
+        double roznicaY = cel.getY() - y;
+        double odleglosc = Math.sqrt(Math.pow(roznicaX, 2) + Math.pow(roznicaY, 2));
+        double krok = V * dt;
+
+        if(odleglosc==0){
+            return;
+        }
+        if(krok >= odleglosc){
+            x = cel.getX();
+            y = cel.getY();
+            return;
+        }
+
+        double dx = roznicaX * krok / odleglosc;
+        double dy = roznicaY * krok / odleglosc;
+
+        aktualizujPozycje(dx, dy);
+
     }
 }
