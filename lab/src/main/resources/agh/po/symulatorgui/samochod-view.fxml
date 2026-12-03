@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.Group?>
+<?import javafx.scene.effect.DropShadow?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<!-- BorderPane dzieli okno: srodek = mapa, gora = wybor samochodu, dol = deska rozdzielcza -->
+<BorderPane prefHeight="600.0" prefWidth="1000.0" style="-fx-base: #2b2d31; -fx-background-color: #141517; -fx-control-inner-background: #0c0d0f; -fx-focus-color: #ff8a2a; -fx-faint-focus-color: transparent; -fx-font-family: 'Franklin Gothic Medium'; -fx-font-size: 13px;" xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml">
+
+   <!-- MAPA: zielony StackPane zajmuje cale wolne miejsce i trzyma parking na srodku -->
+   <center>
+      <StackPane fx:id="mapa" minHeight="0.0" style="-fx-background-color: linear-gradient(from 0px 0px to 70px 26px, repeat, #1f5a3e 0%, #1f5a3e 50%, #246747 50%, #246747 100%);">
+         <children>
+            <Pane fx:id="parkingPane" maxHeight="310.0" maxWidth="960.0" prefHeight="310.0" prefWidth="960.0">
+               <children>
+                  <!-- asfalt z kraweznikiem -->
+                  <Rectangle arcHeight="28" arcWidth="28" fill="#34373c" height="310" stroke="#c9c4b8" strokeWidth="5" width="960" />
+                  <!-- miejsca specjalne: dla niepelnosprawnych i do ladowania aut -->
+                  <Rectangle fill="#1c5bb8" height="80" layoutX="98" layoutY="8" width="124" />
+                  <Rectangle fill="#1f7f58" height="80" layoutX="738" layoutY="222" width="124" />
+                  <Polygon fill="#f4ede1" points="774,240,758,266,769,266,765,284,782,258,771,258" />
+                  <Polygon fill="#f4ede1" points="838,240,822,266,833,266,829,284,846,258,835,258" />
+                  <Label alignment="CENTER" layoutX="98" layoutY="22" prefWidth="60" style="-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 34px; -fx-text-fill: #f4ede1;" text="♿" />
+                  <Label alignment="CENTER" layoutX="162" layoutY="22" prefWidth="60" style="-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 34px; -fx-text-fill: #f4ede1;" text="♿" />
+                  <!-- linie miejsc, przejscie dla pieszych, strzalki -->
+                  <SVGPath content="M96 8V88M96 222V302M160 8V88M160 222V302M224 8V88M224 222V302M288 8V88M288 222V302M352 8V88M352 222V302M416 8V88M416 222V302M480 8V88M480 222V302M544 8V88M544 222V302M608 8V88M608 222V302M672 8V88M672 222V302M736 8V88M736 222V302M800 8V88M800 222V302M864 8V88M864 222V302" stroke="#f4ede1" strokeWidth="4" />
+                  <SVGPath content="M452 102H508V110H452ZM452 118H508V126H452ZM452 134H508V142H452ZM452 150H508V158H452ZM452 166H508V174H452ZM452 182H508V190H452ZM452 198H508V206H452Z" fill="#f4ede1" />
+                  <Line endX="440" endY="155" startX="96" startY="155" stroke="#9a9da3" strokeDashArray="16,16" strokeWidth="2" />
+                  <Line endX="864" endY="155" startX="520" startY="155" stroke="#9a9da3" strokeDashArray="16,16" strokeWidth="2" />
+                  <SVGPath content="M260 176H310V170L328 180L310 190V184H260ZM640 176H690V170L708 180L690 190V184H640ZM328 126H278V120L260 130L278 140V134H328ZM708 126H658V120L640 130L658 140V134H708Z" fill="#c9cbd0" />
+
+                  <!-- IKONA SAMOCHODU -->
+                  <ImageView fx:id="carImageView" fitWidth="56.0" layoutX="132.0" layoutY="167.0" preserveRatio="true">
+                     <image><Image url="@/images/car.png" /></image>
+                  </ImageView>
+
+                  <!-- drzewa w rogach, narysowane na koncu, wiec sa nad autem -->
+                  <Circle layoutX="46" layoutY="46" mouseTransparent="true" radius="34" fill="#2f7a4d" stroke="#25633e" strokeWidth="3"><effect><DropShadow color="#00000080" offsetY="4" radius="12" /></effect></Circle>
+                  <Circle layoutX="39" layoutY="38" mouseTransparent="true" radius="17" fill="#459a65" />
+                  <Circle layoutX="914" layoutY="46" mouseTransparent="true" radius="34" fill="#2f7a4d" stroke="#25633e" strokeWidth="3"><effect><DropShadow color="#00000080" offsetY="4" radius="12" /></effect></Circle>
+                  <Circle layoutX="907" layoutY="38" mouseTransparent="true" radius="17" fill="#459a65" />
+                  <Circle layoutX="46" layoutY="264" mouseTransparent="true" radius="34" fill="#2f7a4d" stroke="#25633e" strokeWidth="3"><effect><DropShadow color="#00000080" offsetY="4" radius="12" /></effect></Circle>
+                  <Circle layoutX="39" layoutY="256" mouseTransparent="true" radius="17" fill="#459a65" />
+                  <Circle layoutX="914" layoutY="264" mouseTransparent="true" radius="34" fill="#2f7a4d" stroke="#25633e" strokeWidth="3"><effect><DropShadow color="#00000080" offsetY="4" radius="12" /></effect></Circle>
+                  <Circle layoutX="907" layoutY="256" mouseTransparent="true" radius="17" fill="#459a65" />
+               </children>
+            </Pane>
+         </children>
+      </StackPane>
+   </center>
+
+   <!-- GORA: wybor samochodu -->
+   <top>
+      <VBox>
+         <children>
+            <HBox alignment="CENTER" spacing="10.0" style="-fx-background-color: #141517; -fx-padding: 8;">
+               <children>
+                  <Label text="Samochód" />
+                  <ComboBox fx:id="carComboBox" prefWidth="220.0" promptText="Wybierz samochód" />
+                  <Button fx:id="usunButton" maxWidth="Infinity" mnemonicParsing="false" text="Usuń" />
+               </children>
+            </HBox>
+
+            <!-- NOWY SAMOCHOD: TitledPane sam sie rozwija i zwija po kliknieciu, bez kodu w Javie -->
+            <TitledPane fx:id="nowySamochodTitledPane" expanded="false" text="Dodaj nowy samochód">
+               <content>
+                  <HBox alignment="TOP_CENTER" spacing="24.0" style="-fx-background-color: #1c1d20; -fx-padding: 12;">
+                     <children>
+                        <VBox spacing="6.0">
+                           <children>
+                              <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Samochód" />
+                              <GridPane hgap="8.0" vgap="4.0">
+                                 <children>
+                                    <Label text="Model" GridPane.rowIndex="0" />
+                                    <TextField fx:id="nowyModelTextField" prefWidth="110" text="" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                    <Label text="Nr rej." GridPane.rowIndex="1" />
+                                    <TextField fx:id="nowyNrTextField" prefWidth="110" text="" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                    <Label text="Prędkość max" GridPane.rowIndex="2" />
+                                    <TextField fx:id="nowaPredkoscTextField" prefWidth="110" text="200" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                 </children>
+                              </GridPane>
+                           </children>
+                        </VBox>
+                        <VBox spacing="6.0">
+                           <children>
+                              <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Silnik" />
+                              <GridPane hgap="8.0" vgap="4.0">
+                                 <children>
+                                    <Label text="Waga (kg)" GridPane.rowIndex="0" />
+                                    <TextField fx:id="nowaWagaSilnikaTextField" prefWidth="60" text="150" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                    <Label text="Max obroty" GridPane.rowIndex="1" />
+                                    <TextField fx:id="noweObrotyTextField" prefWidth="60" text="6800" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                 </children>
+                              </GridPane>
+                           </children>
+                        </VBox>
+                        <VBox spacing="6.0">
+                           <children>
+                              <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Skrzynia biegów" />
+                              <GridPane hgap="8.0" vgap="4.0">
+                                 <children>
+                                    <Label text="Waga (kg)" GridPane.rowIndex="0" />
+                                    <TextField fx:id="nowaWagaSkrzyniTextField" prefWidth="60" text="60" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                    <Label text="Liczba biegów" GridPane.rowIndex="1" />
+                                    <TextField fx:id="noweBiegiTextField" prefWidth="60" text="6" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                 </children>
+                              </GridPane>
+                           </children>
+                        </VBox>
+                        <VBox spacing="6.0">
+                           <children>
+                              <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Sprzęgło" />
+                              <GridPane hgap="8.0" vgap="4.0">
+                                 <children>
+                                    <Label text="Waga (kg)" GridPane.rowIndex="0" />
+                                    <TextField fx:id="nowaWagaSprzeglaTextField" prefWidth="60" text="10" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                 </children>
+                              </GridPane>
+                           </children>
+                        </VBox>
+                        <VBox spacing="6.0">
+                           <children>
+                              <Button fx:id="dodajNowyButton" maxWidth="Infinity" mnemonicParsing="false" style="-fx-base: #b3141f;" text="Dodaj samochód" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+               </content>
+            </TitledPane>
+         </children>
+      </VBox>
+   </top>
+
+   <!-- DOL: deska rozdzielcza, kolumny ulozone obok siebie w HBox -->
+   <bottom>
+      <HBox alignment="CENTER" spacing="18.0" style="-fx-background-color: linear-gradient(to bottom, #2a2b2e, #0e0f11); -fx-padding: 16 12 14 12; -fx-border-width: 2 0 0 0; -fx-border-insets: 5 0 0 0; -fx-border-color: #6cb4e8, #2f62c4, #e7222e; -fx-border-style: segments(9, 27) phase 0 line-cap butt, segments(9, 27) phase 24 line-cap butt, segments(9, 27) phase 12 line-cap butt;">
+         <children>
+
+            <!-- SAMOCHOD -->
+            <VBox alignment="CENTER" spacing="8.0">
+               <children>
+                  <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Samochód" />
+                  <GridPane hgap="8.0" vgap="4.0">
+                     <children>
+                        <Label text="Model" GridPane.rowIndex="0" />
+                        <TextField fx:id="modelTextField" editable="false" prefWidth="115" text="BMW M3" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                        <Label text="Nr rej." GridPane.rowIndex="1" />
+                        <TextField fx:id="nrRejestracyjnyTextField" editable="false" prefWidth="115" text="KR 12345" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <Label text="Waga" GridPane.rowIndex="2" />
+                        <TextField fx:id="wagaTextField" editable="false" prefWidth="115" text="220 kg" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                        <Label text="Stan" GridPane.rowIndex="3" />
+                        <TextField fx:id="stanTextField" editable="false" prefWidth="115" text="wyłączony" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                     </children>
+                  </GridPane>
+                  <HBox spacing="6.0">
+                     <children>
+                        <Button fx:id="wlaczButton" maxWidth="Infinity" mnemonicParsing="false" style="-fx-base: #b3141f;" HBox.hgrow="ALWAYS" text="Włącz" />
+                        <Button fx:id="wylaczButton" maxWidth="Infinity" mnemonicParsing="false" HBox.hgrow="ALWAYS" text="Wyłącz" />
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+
+            <!-- SILNIK: obrotomierz -->
+            <Group>
+               <children>
+                  <Circle fill="#0a0a0b" radius="88" stroke="#5a5e64" strokeWidth="3" />
+                  <Arc fill="TRANSPARENT" length="40.5" radiusX="78" radiusY="78" startAngle="-45" stroke="#e7222e" strokeLineCap="BUTT" strokeWidth="6" type="OPEN" />
+                  <SVGPath content="M-58.9 46.4L-63.6 50.1M-63.9 39.2L-69.1 42.3M-68.1 31.4L-73.6 33.9M-71.3 23.2L-77.0 25.0M-74.8 5.9L-80.8 6.4M-74.9 -2.9L-80.9 -3.2M-74.1 -11.7L-80.0 -12.7M-72.2 -20.4L-78.0 -22.0M-65.4 -36.6L-70.7 -39.6M-60.7 -44.1L-65.5 -47.6M-55.1 -50.9L-59.5 -55.0M-48.7 -57.0L-52.6 -61.6M-34.0 -66.8L-36.8 -72.2M-26.0 -70.4L-28.0 -76.0M-17.5 -72.9L-18.9 -78.8M-8.8 -74.5L-9.5 -80.4M8.8 -74.5L9.5 -80.4M17.5 -72.9L18.9 -78.8M26.0 -70.4L28.0 -76.0M34.0 -66.8L36.8 -72.2M48.7 -57.0L52.6 -61.6M55.1 -50.9L59.5 -55.0M60.7 -44.1L65.5 -47.6M65.4 -36.6L70.7 -39.6M72.2 -20.4L78.0 -22.0M74.1 -11.7L80.0 -12.7M74.9 -2.9L80.9 -3.2M74.8 5.9L80.8 6.4M71.3 23.2L77.0 25.0M68.1 31.4L73.6 33.9M63.9 39.2L69.1 42.3M58.9 46.4L63.6 50.1" stroke="#a89e90" />
+                  <SVGPath content="M-49.5 49.5L-57.3 57.3M-68.7 13.7L-79.4 15.8M-64.7 -26.8L-74.8 -31.0M-38.9 -58.2L-45.0 -67.3M0.0 -70.0L0.0 -81.0M38.9 -58.2L45.0 -67.3M64.7 -26.8L74.8 -31.0M68.7 13.7L79.4 15.8M49.5 49.5L57.3 57.3" stroke="#f4ede1" strokeWidth="2.5" />
+                  <Label alignment="CENTER" layoutX="-58" layoutY="32" prefWidth="36" style="-fx-font-size: 13px;" text="0" />
+                  <Label alignment="CENTER" layoutX="-73" layoutY="3" prefWidth="36" style="-fx-font-size: 13px;" text="1" />
+                  <Label alignment="CENTER" layoutX="-70" layoutY="-29" prefWidth="36" style="-fx-font-size: 13px;" text="2" />
+                  <Label alignment="CENTER" layoutX="-49" layoutY="-55" prefWidth="36" style="-fx-font-size: 13px;" text="3" />
+                  <Label alignment="CENTER" layoutX="-18" layoutY="-64" prefWidth="36" style="-fx-font-size: 13px;" text="4" />
+                  <Label alignment="CENTER" layoutX="13" layoutY="-55" prefWidth="36" style="-fx-font-size: 13px;" text="5" />
+                  <Label alignment="CENTER" layoutX="34" layoutY="-29" prefWidth="36" style="-fx-font-size: 13px;" text="6" />
+                  <Label alignment="CENTER" layoutX="37" layoutY="3" prefWidth="36" style="-fx-font-size: 13px;" text="7" />
+                  <Label alignment="CENTER" layoutX="22" layoutY="32" prefWidth="36" style="-fx-font-size: 13px;" text="8" />
+                  <TextField fx:id="obrotyTextField" alignment="CENTER" editable="false" focusTraversable="false" layoutX="-35" layoutY="23" prefWidth="70" style="-fx-background-color: transparent; -fx-text-fill: #ff8a2a; -fx-font-size: 21px; -fx-padding: 0;" text="0" />
+                  <Label alignment="CENTER" layoutX="-30" layoutY="50" prefWidth="60" style="-fx-font-size: 11px; -fx-text-fill: #b3a797;" text="obr/min" />
+                  <Group fx:id="wskazowkaObrotow" rotate="-135"><children><Circle fill="TRANSPARENT" radius="75" /><Polygon fill="#ff4a1c" points="-3,0,3,0,1,-72,-1,-72" /></children></Group>
+                  <Circle fill="#17181a" radius="11" stroke="#44474c" />
+               </children>
+            </Group>
+
+            <!-- SKRZYNIA BIEGOW i SPRZEGLO -->
+            <VBox alignment="CENTER" spacing="6.0">
+               <children>
+                  <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Skrzynia biegów" />
+                  <TextField fx:id="biegTextField" alignment="CENTER" editable="false" focusTraversable="false" maxWidth="90.0" style="-fx-background-color: transparent; -fx-text-fill: #ff8a2a; -fx-font-size: 44px; -fx-padding: 0;" text="0" />
+                  <HBox spacing="6.0">
+                     <children>
+                        <Button fx:id="zmniejszBiegButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Bieg w dół" />
+                        <Button fx:id="zwiekszBiegButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Bieg w górę" />
+                     </children>
+                  </HBox>
+                  <HBox alignment="CENTER" spacing="8.0">
+                     <children>
+                        <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Sprzęgło" />
+                        <TextField fx:id="sprzegloTextField" editable="false" prefWidth="95.0" text="zwolnione" />
+                     </children>
+                  </HBox>
+                  <HBox spacing="6.0">
+                     <children>
+                        <Button fx:id="wcisnijSprzegloButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Wciśnij" />
+                        <Button fx:id="zwolnijSprzegloButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Zwolnij" />
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+
+            <!-- PREDKOSCIOMIERZ -->
+            <Group>
+               <children>
+                  <Circle fill="#0a0a0b" radius="88" stroke="#5a5e64" strokeWidth="3" />
+                  <SVGPath content="M-58.9 46.4L-63.6 50.1M-63.9 39.2L-69.1 42.3M-68.1 31.4L-73.6 33.9M-71.3 23.2L-77.0 25.0M-74.8 5.9L-80.8 6.4M-74.9 -2.9L-80.9 -3.2M-74.1 -11.7L-80.0 -12.7M-72.2 -20.4L-78.0 -22.0M-65.4 -36.6L-70.7 -39.6M-60.7 -44.1L-65.5 -47.6M-55.1 -50.9L-59.5 -55.0M-48.7 -57.0L-52.6 -61.6M-34.0 -66.8L-36.8 -72.2M-26.0 -70.4L-28.0 -76.0M-17.5 -72.9L-18.9 -78.8M-8.8 -74.5L-9.5 -80.4M8.8 -74.5L9.5 -80.4M17.5 -72.9L18.9 -78.8M26.0 -70.4L28.0 -76.0M34.0 -66.8L36.8 -72.2M48.7 -57.0L52.6 -61.6M55.1 -50.9L59.5 -55.0M60.7 -44.1L65.5 -47.6M65.4 -36.6L70.7 -39.6M72.2 -20.4L78.0 -22.0M74.1 -11.7L80.0 -12.7M74.9 -2.9L80.9 -3.2M74.8 5.9L80.8 6.4M71.3 23.2L77.0 25.0M68.1 31.4L73.6 33.9M63.9 39.2L69.1 42.3M58.9 46.4L63.6 50.1" stroke="#a89e90" />
+                  <SVGPath content="M-49.5 49.5L-57.3 57.3M-68.7 13.7L-79.4 15.8M-64.7 -26.8L-74.8 -31.0M-38.9 -58.2L-45.0 -67.3M0.0 -70.0L0.0 -81.0M38.9 -58.2L45.0 -67.3M64.7 -26.8L74.8 -31.0M68.7 13.7L79.4 15.8M49.5 49.5L57.3 57.3" stroke="#f4ede1" strokeWidth="2.5" />
+                  <Label alignment="CENTER" layoutX="-55" layoutY="29" prefWidth="36" style="-fx-font-size: 13px;" text="0" />
+                  <Label alignment="CENTER" layoutX="-70" layoutY="2" prefWidth="36" style="-fx-font-size: 13px;" text="25" />
+                  <Label alignment="CENTER" layoutX="-67" layoutY="-28" prefWidth="36" style="-fx-font-size: 13px;" text="50" />
+                  <Label alignment="CENTER" layoutX="-47" layoutY="-52" prefWidth="36" style="-fx-font-size: 13px;" text="75" />
+                  <Label alignment="CENTER" layoutX="-18" layoutY="-61" prefWidth="36" style="-fx-font-size: 13px;" text="100" />
+                  <Label alignment="CENTER" layoutX="11" layoutY="-52" prefWidth="36" style="-fx-font-size: 13px;" text="125" />
+                  <Label alignment="CENTER" layoutX="31" layoutY="-28" prefWidth="36" style="-fx-font-size: 13px;" text="150" />
+                  <Label alignment="CENTER" layoutX="34" layoutY="2" prefWidth="36" style="-fx-font-size: 13px;" text="175" />
+                  <Label alignment="CENTER" layoutX="19" layoutY="29" prefWidth="36" style="-fx-font-size: 13px;" text="200" />
+                  <TextField fx:id="predkoscTextField" alignment="CENTER" editable="false" focusTraversable="false" layoutX="-35" layoutY="23" prefWidth="70" style="-fx-background-color: transparent; -fx-text-fill: #ff8a2a; -fx-font-size: 21px; -fx-padding: 0;" text="0" />
+                  <Label alignment="CENTER" layoutX="-30" layoutY="50" prefWidth="60" style="-fx-font-size: 11px; -fx-text-fill: #b3a797;" text="km/h" />
+                  <Group fx:id="wskazowkaPredkosci" rotate="-135"><children><Circle fill="TRANSPARENT" radius="75" /><Polygon fill="#ff4a1c" points="-3,0,3,0,1,-72,-1,-72" /></children></Group>
+                  <Circle fill="#17181a" radius="11" stroke="#44474c" />
+               </children>
+            </Group>
+
+            <!-- GAZ -->
+            <VBox alignment="CENTER" spacing="8.0">
+               <children>
+                  <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Gaz" />
+                  <Button fx:id="dodajGazuButton" mnemonicParsing="false" prefHeight="84.0" prefWidth="96.0" text="Dodaj gazu" />
+                  <Button fx:id="ujmijGazuButton" mnemonicParsing="false" prefHeight="44.0" prefWidth="96.0" text="Ujmij gazu" />
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+   </bottom>
+</BorderPane>
