@@ -1,7 +1,5 @@
 package agh.po.symulator;
 
-import static java.lang.Math.pow;
-
 public class Pozycja {
 
 
@@ -31,7 +29,8 @@ public class Pozycja {
     }
 
 
-    public void Przemieszczenie (double dt, double V, Pozycja cel ){
+    // przesuwa pozycje w strone celu o krok = predkosc * czas
+    public void przemieszczenie(double dt, double V, Pozycja cel) {
 
         double roznicaX = cel.getX() - x;
         double roznicaY = cel.getY() - y;
