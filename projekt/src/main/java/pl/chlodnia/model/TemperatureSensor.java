@@ -62,6 +62,16 @@ public class TemperatureSensor extends MapObject {
         }
     }
 
+    /** Dryf kalibracji (zdarzenie losowe) — odczyt zaczyna odbiegać od rzeczywistości. */
+    public void applyDrift(double offset) {
+        this.calibrationError += offset;
+    }
+
+    public boolean isDrifted(double tolerance) {
+        return Math.abs(calibrationError) >= tolerance;
+    }
+
+    public double getCalibrationError() { return calibrationError; }
     public double getCurrentReading() { return currentReading; }
     public double getBatteryLevel() { return batteryLevel; }
     public void setBatteryLevel(double batteryLevel) {

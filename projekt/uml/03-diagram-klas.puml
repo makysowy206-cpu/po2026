@@ -256,8 +256,11 @@ package "pl.chlodnia.simulation" {
         -progress: double
         -assignedToCrew: boolean
         -completed: boolean
-        +{abstract} resolveManually(): void
-        +advanceByCrew(dt: double, speedFactor: double): void
+        -relatedEventId: String
+        +resolveManually(): void
+        +advanceByCrew(dt: double, speedFactor: double): boolean
+        #{abstract} applyFix(): void
+        +{abstract} isProblemPresent(): boolean
     }
 
     class WindowSealTask
@@ -292,6 +295,17 @@ package "pl.chlodnia.simulation" {
         +getCrisisDelta(): double
     }
 
+    class PharmaPriority
+    class OvertimeShifts
+    class EnergyRationing
+    class EmergencyHiring
+    class SpoiledGoodsDisposal
+    Directive <|-- PharmaPriority
+    Directive <|-- OvertimeShifts
+    Directive <|-- EnergyRationing
+    Directive <|-- EmergencyHiring
+    Directive <|-- SpoiledGoodsDisposal
+
     class DirectiveBook {
         -availableDirectives: List<Directive>
         -cooldownSeconds: double
@@ -312,6 +326,8 @@ package "pl.chlodnia.simulation" {
         +onAlarmRaised(zone: StorageZone, title: String, msg: String, critical: boolean): void
         +onEventGenerated(event: WarehouseEvent): void
         +onTaskCreated(task: MaintenanceTask): void
+        +onTaskCompleted(task: MaintenanceTask, manual: boolean): void
+        +onGameOver(victory: boolean, message: String): void
     }
 
     class SimulationEngine {
@@ -323,7 +339,11 @@ package "pl.chlodnia.simulation" {
         -stabilityModel: TrustAndCrisisModel
         -energyKwh: double
         -budgetPln: double
+        -clockScale: double
+        -priorityZone: ZoneId
         +advanceSimulation(deltaSeconds: double): void
+        +resolveTaskManually(task: MaintenanceTask): boolean
+        +signDirective(id: String): boolean
     }
 
     SimulationEngine --> GameModeStrategy

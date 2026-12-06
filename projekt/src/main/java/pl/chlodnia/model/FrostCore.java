@@ -45,6 +45,7 @@ public class FrostCore extends MapObject {
     private double energyConsumedKwh;   // licznik energii od startu
     private boolean shutdown;
     private boolean warningRaised;
+    private int powerCap = MAX_POWER_LEVEL; // limit mocy (np. dyrektywa racjonowania energii)
 
     public FrostCore(String id, String name, int x, int y) {
         super(id, name, x, y, 2, 2, ZoneId.CORRIDOR, "✳");
@@ -67,7 +68,7 @@ public class FrostCore extends MapObject {
         if (level < MIN_POWER_LEVEL || level > MAX_POWER_LEVEL) {
             throw new IllegalArgumentException("Poziom mocy rdzenia musi być w zakresie 0–5, podano: " + level);
         }
-        if (shutdown && level > 0) {
+        if ((shutdown && level > 0) || level > powerCap) {
             return false;
         }
         this.powerLevel = level;
@@ -167,6 +168,21 @@ public class FrostCore extends MapObject {
         }
         return CoreAlert.NONE;
     }
+
+    /** Ustawia maksymalny dozwolony poziom mocy; obniża bieżący poziom, jeśli go przekracza. */
+    public void setPowerCap(int cap) {
+        if (cap < MIN_POWER_LEVEL || cap > MAX_POWER_LEVEL) {
+            throw new IllegalArgumentException("Limit mocy musi być w zakresie 0–5");
+        }
+        this.powerCap = cap;
+        if (powerLevel > cap) {
+            powerLevel = cap;
+            if (cap == 0) overdriveActive = false;
+            recalculateConsumption();
+        }
+    }
+
+    public int getPowerCap() { return powerCap; }
 
     private void recalculateConsumption() {
         if (shutdown || powerLevel == 0) {

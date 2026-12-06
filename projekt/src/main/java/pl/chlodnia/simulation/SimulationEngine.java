@@ -4,7 +4,10 @@ import javafx.application.Platform;
 import pl.chlodnia.model.*;
 import pl.chlodnia.service.EventHistoryService;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -23,6 +26,13 @@ public class SimulationEngine {
     private final TemperatureModel temperatureModel;
     private final ProductQualityManager qualityManager;
     private final EventHistoryService eventHistoryService;
+    private final GameModeStrategy gameMode;
+    private final WeatherForecast weatherForecast;
+    private final CrewManager crewManager;
+    private final DirectiveBook directiveBook;
+    private final TrustAndCrisisModel stabilityModel;
+    private final Random random;
+    private final AtomicInteger taskIdSeq = new AtomicInteger(100);
     private final List<SimulationListener> listeners = new CopyOnWriteArrayList<>();
     private final AtomicInteger eventIdSeq = new AtomicInteger(100);
 
@@ -34,6 +44,21 @@ public class SimulationEngine {
     private double budget = 45000.0;
     private double totalLosses = 0.0;
 
+    // FROSTNET: energia, tempo zegara, priorytety i stan rozgrywki
+    public static final long DEFAULT_SEED = 2026L;
+    public static final double ENERGY_PRICE_PLN_PER_KWH = 0.9;
+    public static final double PRIORITY_ZONE_WEIGHT = 3.0;
+    static final double WINDOW_INCIDENT_RATE = 1.0 / 4000.0;  // na okno na sekundę
+    static final double DRIFT_INCIDENT_RATE = 1.0 / 5000.0;   // na czujnik na sekundę
+    static final double LEAK_INCIDENT_RATE = 1.0 / 6000.0;    // na sekundę
+    private volatile double clockScale;
+    private volatile boolean randomIncidentsEnabled = true;
+    private double energyKwh = 0.0;
+    private double energyPriceMultiplier = 1.0;
+    private volatile ZoneId priorityZone = null;
+    private volatile boolean gameFinished = false;
+    private volatile boolean victory = false;
+
     // Czas w grze (Dzień 1, 08:00:00)
     private int currentDay = 1;
     private double currentDaySeconds = 8 * 3600.0;
@@ -43,10 +68,22 @@ public class SimulationEngine {
     }
 
     public SimulationEngine(WarehouseMap map, EventHistoryService eventHistoryService) {
+        this(map, eventHistoryService, new SevenDaysScenarioMode(), DEFAULT_SEED);
+    }
+
+    public SimulationEngine(WarehouseMap map, EventHistoryService eventHistoryService,
+                            GameModeStrategy gameMode, long seed) {
         this.map = map;
         this.temperatureModel = new TemperatureModel();
         this.qualityManager = new ProductQualityManager();
         this.eventHistoryService = eventHistoryService;
+        this.gameMode = gameMode;
+        this.weatherForecast = new WeatherForecast(gameMode.generateWeatherSchedule());
+        this.crewManager = new CrewManager();
+        this.directiveBook = new DirectiveBook();
+        this.stabilityModel = new TrustAndCrisisModel();
+        this.random = new Random(seed);
+        this.clockScale = gameMode.getClockScale();
     }
 
     public synchronized void start() {
@@ -89,7 +126,7 @@ public class SimulationEngine {
     }
 
     public void tick() {
-        if (!running || speedMultiplier == 0.0) {
+        if (!running || speedMultiplier == 0.0 || gameFinished) {
             return;
         }
 
@@ -97,22 +134,45 @@ public class SimulationEngine {
         advanceSimulation(deltaSeconds);
     }
 
-    public void advanceSimulation(double deltaSeconds) {
+    /**
+     * Jeden krok symulacji.
+     *
+     * @param deltaSeconds czas symulacji fizycznej [s]; zegar gry przesuwa się o {@code deltaSeconds * clockScale}
+     */
+    public synchronized void advanceSimulation(double deltaSeconds) {
+        if (gameFinished || deltaSeconds <= 0) {
+            return;
+        }
+        // Stan mógł się zmienić między taktami (dyrektywy, akcje gracza) — porażka ma pierwszeństwo przed regeneracją
+        checkEndConditions();
+        if (gameFinished) {
+            return;
+        }
+
         // 1. Zegar gry
-        currentDaySeconds += deltaSeconds;
-        if (currentDaySeconds >= 24 * 3600.0) {
+        currentDaySeconds += deltaSeconds * clockScale;
+        while (currentDaySeconds >= 24 * 3600.0) {
             currentDaySeconds -= 24 * 3600.0;
             currentDay++;
         }
+        String timeStr = getTimeString();
 
-        int hours = (int) (currentDaySeconds / 3600.0);
-        int minutes = (int) ((currentDaySeconds % 3600.0) / 60.0);
-        int seconds = (int) (currentDaySeconds % 60.0);
-        String timeStr = String.format("%02d:%02d:%02d", hours, minutes, seconds);
+        // 2. Pogoda, Rdzeń FrostNet i zdarzenia losowe
+        double ambientTemp = weatherForecast.advanceTo(currentDay, currentDaySeconds);
+        WeatherCondition weather = weatherForecast.getDay(currentDay).getCondition();
+        updateFrostCore(deltaSeconds, weather, timeStr);
+        Map<ZoneId, Double> coreShares = distributeCoreCooling();
+        if (randomIncidentsEnabled) {
+            rollRandomIncidents(deltaSeconds, weather);
+        }
 
-        // 2. Symulacja procesów stref chłodniczych
+        // 3. Symulacja procesów stref chłodniczych
         for (StorageZone zone : map.getZones()) {
-            double newTemp = temperatureModel.calculateNextTemperature(zone, deltaSeconds);
+            for (CoolingUnit unit : zone.getCoolingUnits()) {
+                unit.accumulateFrost(zone.getHumidity(), deltaSeconds);
+            }
+            double newTemp = temperatureModel.calculateNextTemperature(zone, deltaSeconds,
+                    ambientTemp, coreShares.getOrDefault(zone.getId(), 0.0));
             zone.setCurrentTemp(newTemp);
             zone.recordTemperatureHistory(newTemp);
 
@@ -126,6 +186,13 @@ public class SimulationEngine {
             for (CoolingUnit unit : zone.getCoolingUnits()) {
                 unit.updateSimulation(deltaSeconds);
                 checkCoolingUnitAlert(unit, zone, deltaSeconds, timeStr);
+                checkFrostAlert(unit, zone, timeStr);
+            }
+
+            // Okna techniczne
+            for (TechnicalWindow window : zone.getWindows()) {
+                window.updateSimulation(deltaSeconds);
+                checkWindowAlert(window, zone, timeStr);
             }
 
             // Symulacja czujników telemetrycznych
@@ -136,6 +203,7 @@ public class SimulationEngine {
                     anySensorWorking = true;
                 }
                 checkSensorAlert(sensor, zone, timeStr);
+                checkSensorDrift(sensor, zone, timeStr);
             }
 
             // Ewaluacja produktów i naruszeń jakościowych
@@ -146,11 +214,329 @@ public class SimulationEngine {
             evaluateZoneAlarms(zone, newTemp, anySensorWorking, timeStr);
         }
 
-        // 3. Naliczanie strat finansowych z tytułu trwających aktywnych alarmów
-        accumulatePenalties(deltaSeconds);
+        checkRefrigerantLeak(timeStr);
 
-        // 4. Bezpieczna synchronizacja z JavaFX
+        // 4. Ekipa techniczna i Księga Dyrektyw
+        for (MaintenanceTask task : crewManager.updateTasks(deltaSeconds, 1.0)) {
+            onTaskFinished(task, false);
+        }
+        directiveBook.update(deltaSeconds);
+
+        // 5. Naliczanie strat finansowych i stabilność (Zaufanie / Kryzys)
+        accumulatePenalties(deltaSeconds);
+        updateStability(deltaSeconds);
+        checkEndConditions();
+
+        // 6. Bezpieczna synchronizacja z JavaFX
         notifyListeners(currentDay, timeStr);
+    }
+
+    // ===================== FROSTNET: Rdzeń, pogoda, incydenty =====================
+
+    private void updateFrostCore(double deltaSeconds, WeatherCondition weather, String timeStr) {
+        FrostCore core = map.getFrostCore();
+        FrostCore.CoreAlert alert = core.update(deltaSeconds);
+
+        // Energia liczona w czasie zegara gry (kWh realnej doby)
+        double kwh = core.getEnergyConsumptionKw() * deltaSeconds * clockScale / 3600.0;
+        energyKwh += kwh;
+        double price = ENERGY_PRICE_PLN_PER_KWH * energyPriceMultiplier * (weather.isGridStress() ? 2.0 : 1.0);
+        budget = Math.max(0.0, budget - kwh * price);
+
+        if (alert == FrostCore.CoreAlert.OVERHEAT_WARNING) {
+            raiseEvent("CORE-HEAT-" + core.getId(), WarehouseEventType.CORE_OVERHEATING, EventSeverity.WARNING,
+                    ZoneId.CORRIDOR, core.getId(), timeStr, "STRES RDZENIA",
+                    String.format("Stres Rdzenia FrostNet przekroczył %.0f%%! Wyłącz Overdrive, zanim uszczelki puszczą.", FrostCore.WARNING_STRESS));
+        } else if (alert == FrostCore.CoreAlert.SHUTDOWN) {
+            resolveEventById("CORE-HEAT-" + core.getId());
+            raiseEvent("CORE-DOWN-" + core.getId(), WarehouseEventType.CORE_SHUTDOWN, EventSeverity.EMERGENCY,
+                    ZoneId.CORRIDOR, core.getId(), timeStr, "AWARYJNE WYŁĄCZENIE RDZENIA",
+                    "Rdzeń FrostNet przegrzał się i wyłączył! Pierścienie tracą wsparcie chłodu.");
+            stabilityModel.adjustCrisis(15.0);
+            stabilityModel.adjustTrust(-10.0);
+        }
+        if (core.getCoreStress() < FrostCore.WARNING_STRESS) {
+            resolveEventById("CORE-HEAT-" + core.getId());
+        }
+        if (!core.isShutdown()) {
+            resolveEventById("CORE-DOWN-" + core.getId());
+        }
+    }
+
+    /**
+     * Rozdziela moc chłodzenia Rdzenia między strefy proporcjonalnie do ich "głodu chłodu"
+     * (nadwyżki temperatury nad nastawą). Strefa priorytetowa ma wagę ×{@value #PRIORITY_ZONE_WEIGHT}.
+     */
+    Map<ZoneId, Double> distributeCoreCooling() {
+        Map<ZoneId, Double> shares = new HashMap<>();
+        double total = map.getFrostCore().getCoolingOutputKw();
+        if (total <= 0) {
+            return shares;
+        }
+        double sum = 0.0;
+        for (StorageZone zone : map.getZones()) {
+            double need = zone.getCurrentTemp() - zone.getTargetTemp();
+            if (need > 0) {
+                double weight = need * (zone.getId() == priorityZone ? PRIORITY_ZONE_WEIGHT : 1.0);
+                shares.put(zone.getId(), weight);
+                sum += weight;
+            }
+        }
+        for (Map.Entry<ZoneId, Double> e : shares.entrySet()) {
+            e.setValue(total * e.getValue() / sum);
+        }
+        return shares;
+    }
+
+    private static double weatherSeverity(WeatherCondition weather) {
+        switch (weather) {
+            case NIGHT_CHILL: return 0.7;
+            case HEAT_WAVE: return 1.6;
+            case EXTREME_HEAT_WAVE: return 2.2;
+            case GRID_BROWNOUT: return 1.3;
+            default: return 1.0;
+        }
+    }
+
+    private void rollRandomIncidents(double deltaSeconds, WeatherCondition weather) {
+        double severity = weatherSeverity(weather);
+        for (StorageZone zone : map.getZones()) {
+            for (TechnicalWindow window : zone.getWindows()) {
+                if (window.isSealed() && random.nextDouble() < WINDOW_INCIDENT_RATE * severity * deltaSeconds) {
+                    window.forceOpen();
+                }
+            }
+            for (TemperatureSensor sensor : zone.getSensors()) {
+                if (!sensor.isDrifted(SensorCalibrationTask.DRIFT_TOLERANCE)
+                        && random.nextDouble() < DRIFT_INCIDENT_RATE * deltaSeconds) {
+                    double magnitude = 1.5 + random.nextDouble() * 1.5;
+                    sensor.applyDrift(random.nextBoolean() ? magnitude : -magnitude);
+                }
+            }
+        }
+        FrostCore core = map.getFrostCore();
+        if (core.getRefrigerantPercent() >= PipePressureTask.LEAK_THRESHOLD
+                && random.nextDouble() < LEAK_INCIDENT_RATE * severity * deltaSeconds) {
+            core.leakRefrigerant(25.0 + random.nextDouble() * 20.0);
+        }
+    }
+
+    private void checkFrostAlert(CoolingUnit unit, StorageZone zone, String timeStr) {
+        String evtId = "FROST-" + unit.getId();
+        if (unit.isFrosted()) {
+            WarehouseEvent evt = raiseEvent(evtId, WarehouseEventType.COOLING_UNIT_FROSTED, EventSeverity.WARNING,
+                    zone.getId(), unit.getId(), timeStr, "OSZRONIONY PAROWNIK",
+                    String.format("Parownik agregatu '%s' (%s) zarósł lodem (%.0f%%). Wydajność spada.",
+                            unit.getName(), zone.getName(), unit.getFrostLevel()));
+            if (evt != null) {
+                createTask(new DefrostEvaporatorTask(nextTaskId(), unit), evtId);
+            }
+        } else {
+            resolveEventById(evtId);
+        }
+    }
+
+    private void checkWindowAlert(TechnicalWindow window, StorageZone zone, String timeStr) {
+        String evtId = "WIN-" + window.getId();
+        if (window.isAlertThresholdExceeded()) {
+            WarehouseEvent evt = raiseEvent(evtId, WarehouseEventType.WINDOW_UNSEALED, EventSeverity.WARNING,
+                    zone.getId(), window.getId(), timeStr, "ROZSZCZELNIONE OKNO",
+                    String.format("Okno techniczne '%s' w strefie %s wpuszcza gorące powietrze!", window.getName(), zone.getName()));
+            if (evt != null) {
+                createTask(new WindowSealTask(nextTaskId(), window), evtId);
+            }
+        } else if (window.isSealed()) {
+            resolveEventById(evtId);
+        }
+    }
+
+    private void checkSensorDrift(TemperatureSensor sensor, StorageZone zone, String timeStr) {
+        String evtId = "DRIFT-" + sensor.getId();
+        if (sensor.isOperational() && sensor.isDrifted(SensorCalibrationTask.DRIFT_TOLERANCE)) {
+            WarehouseEvent evt = raiseEvent(evtId, WarehouseEventType.SENSOR_CALIBRATION_DRIFT, EventSeverity.WARNING,
+                    zone.getId(), sensor.getId(), timeStr, "DRYF KALIBRACJI",
+                    String.format("Czujnik '%s' odbiega od wzorca o %+.1f°C. Odczyty są niewiarygodne.",
+                            sensor.getName(), sensor.getCalibrationError()));
+            if (evt != null) {
+                createTask(new SensorCalibrationTask(nextTaskId(), sensor, zone), evtId);
+            }
+        } else if (!sensor.isDrifted(SensorCalibrationTask.DRIFT_TOLERANCE)) {
+            resolveEventById(evtId);
+        }
+    }
+
+    private void checkRefrigerantLeak(String timeStr) {
+        FrostCore core = map.getFrostCore();
+        String evtId = "LEAK-" + core.getId();
+        if (core.getRefrigerantPercent() < PipePressureTask.LEAK_THRESHOLD) {
+            WarehouseEvent evt = raiseEvent(evtId, WarehouseEventType.PIPE_LEAK_REFRIGERANT, EventSeverity.CRITICAL,
+                    ZoneId.CORRIDOR, core.getId(), timeStr, "WYCIEK CZYNNIKA",
+                    String.format("Ciśnienie w rurociągu Rdzenia spada — czynnik chłodniczy: %.0f%%.", core.getRefrigerantPercent()));
+            if (evt != null) {
+                createTask(new PipePressureTask(nextTaskId(), core), evtId);
+            }
+        } else {
+            resolveEventById(evtId);
+        }
+    }
+
+    /**
+     * Tworzy zdarzenie o podanym id, jeśli nie ma już aktywnego o tym samym id.
+     *
+     * @return nowe zdarzenie albo null, gdy podobne jest już aktywne
+     */
+    private WarehouseEvent raiseEvent(String evtId, WarehouseEventType type, EventSeverity severity, ZoneId zoneId,
+                                      String targetId, String timeStr, String title, String message) {
+        WarehouseEvent existing = eventHistoryService.getEventById(evtId);
+        if (existing != null && existing.isActive()) {
+            return null;
+        }
+        WarehouseEvent evt = new WarehouseEvent(evtId, type, severity, currentDay, timeStr, zoneId, targetId, title, message);
+        eventHistoryService.addEvent(evt);
+        emitEvent(evt);
+        return evt;
+    }
+
+    private void resolveEventById(String evtId) {
+        if (evtId == null) return;
+        WarehouseEvent existing = eventHistoryService.getEventById(evtId);
+        if (existing != null && existing.isActive()) {
+            existing.resolve();
+        }
+    }
+
+    // ===================== FROSTNET: taski, dyrektywy, stabilność =====================
+
+    private String nextTaskId() {
+        return "TASK_" + taskIdSeq.incrementAndGet();
+    }
+
+    private void createTask(MaintenanceTask task, String relatedEventId) {
+        if (crewManager.hasOpenTask(task.getType(), task.getTargetObjectId())) {
+            return;
+        }
+        task.setRelatedEventId(relatedEventId);
+        crewManager.addTask(task);
+        dispatch(() -> {
+            for (SimulationListener l : listeners) l.onTaskCreated(task);
+        });
+    }
+
+    /** Ręczne wykonanie taska przez gracza (po mini-grze). */
+    public synchronized boolean resolveTaskManually(MaintenanceTask task) {
+        if (!crewManager.resolveManually(task)) {
+            return false;
+        }
+        onTaskFinished(task, true);
+        return true;
+    }
+
+    /** Wysłanie technika do taska. */
+    public synchronized boolean assignCrewToTask(MaintenanceTask task) {
+        return crewManager.assignCrewToTask(task);
+    }
+
+    /** Podpisanie dyrektywy z Księgi. */
+    public synchronized boolean signDirective(String directiveId) {
+        return directiveBook.signDirective(directiveId, this);
+    }
+
+    private void onTaskFinished(MaintenanceTask task, boolean manual) {
+        resolveEventById(task.getRelatedEventId());
+        double reward = task.getType().getManualTrustReward();
+        stabilityModel.adjustTrust(manual ? reward : reward / 2.0);
+        dispatch(() -> {
+            for (SimulationListener l : listeners) l.onTaskCompleted(task, manual);
+        });
+    }
+
+    void onDirectiveSigned(Directive directive) {
+        WarehouseEvent evt = new WarehouseEvent("DIR-" + nextEventId(), WarehouseEventType.DIRECTIVE_SIGNED,
+                EventSeverity.INFO, currentDay, getTimeString(), null, null,
+                "PODPISANO DYREKTYWĘ", "Wprowadzono dyrektywę: " + directive.getTitle());
+        evt.resolve();
+        eventHistoryService.addEvent(evt);
+        emitEvent(evt);
+    }
+
+    private void updateStability(double deltaSeconds) {
+        int warnings = 0, criticals = 0, emergencies = 0;
+        for (WarehouseEvent evt : eventHistoryService.getActiveEvents()) {
+            switch (evt.getSeverity()) {
+                case WARNING: warnings++; break;
+                case CRITICAL: criticals++; break;
+                case EMERGENCY: emergencies++; break;
+                default: break;
+            }
+        }
+        int badZones = 0, warnZones = 0;
+        for (StorageZone zone : map.getZones()) {
+            if (zone.getStatus() == ZoneStatus.CRITICAL || zone.getStatus() == ZoneStatus.OFFLINE) badZones++;
+            else if (zone.getStatus() == ZoneStatus.WARNING) warnZones++;
+        }
+
+        double crisisRate = 0.001 * warnings + 0.004 * criticals + 0.008 * emergencies;
+        double trustRate = -(0.003 * badZones + 0.001 * warnZones);
+        if (criticals + emergencies + badZones + warnZones == 0) {
+            crisisRate -= 0.002; // spokojny magazyn wygasza kryzys
+            trustRate += 0.001;
+        }
+        stabilityModel.adjustCrisis(crisisRate * deltaSeconds);
+        stabilityModel.adjustTrust(trustRate * deltaSeconds);
+    }
+
+    private void checkEndConditions() {
+        if (stabilityModel.isGameOver()) {
+            finishGame(false, stabilityModel.getGameOverReason());
+        } else if (gameMode.isVictoryReached(currentDay, stabilityModel.getTrustLevel(), stabilityModel.getCrisisLevel())) {
+            finishGame(true, "Chłodnia przetrwała! " + gameMode.getModeName() + " zakończony sukcesem.");
+        }
+    }
+
+    private void finishGame(boolean won, String message) {
+        if (gameFinished) return;
+        gameFinished = true;
+        victory = won;
+        dispatch(() -> {
+            for (SimulationListener l : listeners) l.onGameOver(won, message);
+        });
+    }
+
+    /** Utylizuje zepsute / niezdatne partie ze wszystkich stref, regałów i palet. */
+    public synchronized int disposeSpoiledProducts() {
+        int removed = 0;
+        for (StorageZone zone : map.getZones()) {
+            for (Product p : new java.util.ArrayList<>(zone.getProducts())) {
+                if (isDisposable(p)) {
+                    zone.getProducts().remove(p);
+                    resolveEventById("FOOD-SPOIL-" + p.getId());
+                    resolveEventById("PHARMA-BREACH-" + p.getId());
+                    removed++;
+                }
+            }
+        }
+        for (MapObject obj : map.getMapObjects()) {
+            if (obj instanceof Shelf) {
+                ((Shelf) obj).getProducts().removeIf(SimulationEngine::isDisposable);
+            } else if (obj instanceof Pallet) {
+                Pallet pallet = (Pallet) obj;
+                if (pallet.getAssignedProduct() != null && isDisposable(pallet.getAssignedProduct())) {
+                    pallet.setAssignedProduct(null);
+                }
+            }
+        }
+        return removed;
+    }
+
+    private static boolean isDisposable(Product p) {
+        return p.getStatus() == ProductStatus.SPOILED || p.getStatus() == ProductStatus.DISPOSE;
+    }
+
+    private String getTimeString() {
+        int hours = (int) (currentDaySeconds / 3600.0);
+        int minutes = (int) ((currentDaySeconds % 3600.0) / 60.0);
+        int seconds = (int) (currentDaySeconds % 60.0);
+        return String.format("%02d:%02d:%02d", hours, minutes, seconds);
     }
 
     private void checkDoorOpenAlert(Door door, StorageZone zone, double deltaSeconds, String timeStr) {
@@ -168,6 +554,7 @@ public class SimulationEngine {
                 );
                 eventHistoryService.addEvent(evt);
                 emitEvent(evt);
+                createTask(new AirlockSealTask(nextTaskId(), door), evtId);
             }
         } else if (!door.isOpen()) {
             String evtId = "DOOR-" + door.getId();
@@ -264,6 +651,8 @@ public class SimulationEngine {
                     );
                     eventHistoryService.addEvent(evt);
                     emitEvent(evt);
+                    stabilityModel.adjustTrust(-5.0);
+                    createTask(new PharmaAuditTask(nextTaskId(), p, zone.getId()), evtId);
                 }
             } else if (!p.isPharmaceutical() && (p.getStatus() == ProductStatus.SPOILED || p.getStatus() == ProductStatus.CRITICAL)) {
                 String evtId = "FOOD-SPOIL-" + p.getId();
@@ -279,6 +668,7 @@ public class SimulationEngine {
                     );
                     eventHistoryService.addEvent(evt);
                     emitEvent(evt);
+                    stabilityModel.adjustTrust(-2.0);
                 }
             }
         }
@@ -379,6 +769,15 @@ public class SimulationEngine {
         }
     }
 
+    private void dispatch(Runnable r) {
+        try {
+            if (Platform.isFxApplicationThread()) r.run();
+            else Platform.runLater(r);
+        } catch (IllegalStateException e) {
+            r.run();
+        }
+    }
+
     private void emitEvent(WarehouseEvent evt) {
         Runnable r = () -> {
             for (SimulationListener l : listeners) {
@@ -438,5 +837,22 @@ public class SimulationEngine {
     public double getBudget() { return budget; }
     public double getTotalLosses() { return totalLosses; }
     public WarehouseMap getMap() { return map; }
+    public GameModeStrategy getGameMode() { return gameMode; }
+    public WeatherForecast getWeatherForecast() { return weatherForecast; }
+    public CrewManager getCrewManager() { return crewManager; }
+    public DirectiveBook getDirectiveBook() { return directiveBook; }
+    public TrustAndCrisisModel getStabilityModel() { return stabilityModel; }
+    public double getEnergyKwh() { return energyKwh; }
+    public double getEnergyPriceMultiplier() { return energyPriceMultiplier; }
+    public void setEnergyPriceMultiplier(double m) { this.energyPriceMultiplier = Math.max(0.0, m); }
+    public ZoneId getPriorityZone() { return priorityZone; }
+    public void setPriorityZone(ZoneId zoneId) { this.priorityZone = zoneId; }
+    public synchronized void adjustBudget(double delta) { this.budget = Math.max(0.0, budget + delta); }
+    public double getClockScale() { return clockScale; }
+    public void setClockScale(double clockScale) { this.clockScale = Math.max(0.0, clockScale); }
+    public boolean isRandomIncidentsEnabled() { return randomIncidentsEnabled; }
+    public void setRandomIncidentsEnabled(boolean enabled) { this.randomIncidentsEnabled = enabled; }
+    public boolean isGameFinished() { return gameFinished; }
+    public boolean isVictory() { return victory; }
     public EventHistoryService getEventHistoryService() { return eventHistoryService; }
 }

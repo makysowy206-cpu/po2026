@@ -16,4 +16,13 @@ public interface SimulationListener {
     void onAlarmResolved(StorageZone zone, String message);
 
     default void onEventGenerated(WarehouseEvent event) {}
+
+    /** Nowy task serwisowy (ikona na obiekcie, wpis w panelu inspektora). */
+    default void onTaskCreated(MaintenanceTask task) {}
+
+    /** Task zakończony ręcznie przez gracza ({@code manual}) lub przez ekipę techniczną. */
+    default void onTaskCompleted(MaintenanceTask task, boolean manual) {}
+
+    /** Koniec rozgrywki: zwycięstwo scenariusza lub porażka (Zaufanie 0 / Kryzys 100). */
+    default void onGameOver(boolean victory, String message) {}
 }

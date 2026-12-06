@@ -26,10 +26,15 @@ public class SimulationEngineTest {
         double initialSeconds = engine.getCurrentDaySeconds();
         int initialDay = engine.getCurrentDay();
 
-        engine.advanceSimulation(3600.0); // 1 godzina symulacji
+        // Zegar gry biegnie clockScale razy szybciej niż fizyka: 1 h zegara = 3600 / clockScale s symulacji
+        engine.advanceSimulation(3600.0 / engine.getClockScale());
 
         assertEquals(initialSeconds + 3600.0, engine.getCurrentDaySeconds(), 0.1);
         assertEquals(initialDay, engine.getCurrentDay());
+
+        // 16 h do północy -> kolejny dzień
+        engine.advanceSimulation(16 * 3600.0 / engine.getClockScale());
+        assertEquals(initialDay + 1, engine.getCurrentDay());
     }
 
     @Test
