@@ -1,0 +1,87 @@
+@startuml 01-przypadki-uzycia
+title FROSTNET // Diagram Przypadków Użycia Symulatora Chłodni Magazynowej
+
+left to right direction
+
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam packageStyle rectangle
+skinparam actorBorderColor #c88a36
+skinparam actorBackgroundColor #1c2229
+skinparam usecaseBorderColor #a8d5e5
+skinparam usecaseBackgroundColor #1c2229
+skinparam rectangleBorderColor #c88a36
+skinparam rectangleBackgroundColor #161b22
+skinparam ArrowColor #e0a952
+
+actor "Dyspozytor (Gracz)" as Player
+actor "Załoga\n(Technicy / Magazynierzy)" as Crew
+actor "Silnik Symulacji\n(Czas / Pogoda)" as Engine
+
+rectangle "FROSTNET // Chłodnia Pierścieniowa" {
+
+    package "Tryb Gry, Widok i Prognoza" {
+        usecase "Wybór trybu gry\n(Scenariusz 7 Dni / Endless)" as UC_Mode
+        usecase "Sterowanie tempem symulacji\n(Pauza / 1x / 2x / 5x)" as UC_Speed
+        usecase "Podgląd mapy pierścieniowej\ni prognozy fal upałów" as UC_Map
+        usecase "Przełączenie mapy ciepła\n(Heatmap)" as UC_Heatmap
+    }
+
+    package "Rdzeń FrostNet (Krąg 0) i Zasoby" {
+        usecase "Regulacja poziomu mocy\nRdzenia FrostNet (1-4)" as UC_CorePower
+        usecase "Włączenie / wyłączenie\ntrybu Overdrive" as UC_Overdrive
+        usecase "Uzupełnienie czynnika chłodniczego\ni energii z budżetu" as UC_Refill
+    }
+
+    package "Taski Serwisowe (Among Us) i Załoga" {
+        usecase "Wykonanie taska ręcznie\n(mini-gra interaktywna)" as UC_ManualTask
+        usecase "Przydzielenie pracownika\ndo wykonania taska w tle" as UC_AssignCrew
+        usecase "Odszranianie parownika\n(Defrost)" as UC_Defrost
+        usecase "Domknięcie klapy/okna\nlub ryglowanie śluzy" as UC_Seal
+        usecase "Uszczelnienie rurociągu\ni kalibracja czujnika PT100" as UC_PipeCalib
+        usecase "Audyt rejestratora GDP\ni kwarantanna / utylizacja partii" as UC_AuditGDP
+    }
+
+    package "Dyrektywy, Symulacja i Alarmy" {
+        usecase "Podpisanie dyrektywy\nw Księdze Dyrektyw" as UC_Directive
+        usecase "Symulacja wymiany ciepła pierścieni,\npogody i szronienia parowników" as UC_PhysicsTick
+        usecase "Ocena jakości towarów oraz\nZaufania Audytu i Presji Kryzysu" as UC_QualityTrust
+        usecase "Generowanie alarmów, nawigacja\nz toasta i przegląd historii" as UC_Alarms
+    }
+}
+
+' Relacje Dyspozytora
+Player --> UC_Mode
+Player --> UC_Speed
+Player --> UC_Map
+Player --> UC_Heatmap
+Player --> UC_CorePower
+Player --> UC_Overdrive
+Player --> UC_Refill
+Player --> UC_ManualTask
+Player --> UC_AssignCrew
+Player --> UC_Directive
+Player --> UC_Alarms
+
+' Relacje Załogi
+Crew --> UC_AssignCrew
+
+' Relacje Silnika Symulacji
+Engine --> UC_PhysicsTick
+Engine --> UC_QualityTrust
+Engine --> UC_Alarms
+
+' Zależności między przypadkami użycia
+UC_Heatmap ..> UC_Map : <<extend>>
+UC_ManualTask <.. UC_Defrost : <<extend>>
+UC_ManualTask <.. UC_Seal : <<extend>>
+UC_ManualTask <.. UC_PipeCalib : <<extend>>
+UC_ManualTask <.. UC_AuditGDP : <<extend>>
+UC_AssignCrew ..> UC_Defrost : <<include>>
+UC_AssignCrew ..> UC_Seal : <<include>>
+UC_AssignCrew ..> UC_PipeCalib : <<include>>
+UC_PhysicsTick ..> UC_Alarms : <<include>>
+UC_QualityTrust ..> UC_Alarms : <<extend>>
+UC_Directive ..> UC_QualityTrust : <<include>>
+
+@enduml

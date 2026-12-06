@@ -1,0 +1,61 @@
+@startuml 02-sekwencja-pogarszania-jakosci
+title FROSTNET // Pogarszanie Jakości Produktów (Żywność vs Leki GDP) i Wpływ na Zaufanie
+
+autonumber
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam sequenceLifeLineBorderColor #c88a36
+skinparam sequenceLifeLineBackgroundColor #1c2229
+skinparam sequenceArrowColor #a8d5e5
+
+participant "SimulationEngine" as Engine
+participant "ProductQualityManager" as Manager
+participant "StorageZone" as Zone
+participant "Product (Żywność)" as Food
+participant "Product (Lek GDP)" as Pharma
+participant "TrustAndCrisisModel" as Stability
+
+[-> Engine : tick()
+activate Engine
+Engine -> Manager : updateZoneProducts(zone, dt)
+activate Manager
+
+loop dla każdego produktu w sektorze
+    Manager -> Food : updateCondition(currentTemp, dt)
+    activate Food
+    alt currentTemp poza zakresem [minSafeTemp, maxSafeTemp]
+        Food -> Food : spadek jakości quality -= rate * dt
+        alt quality < 15%
+            Food -> Food : status = SPOILED
+            Manager -> Stability : adjustCrisis(+3.0)
+        else quality < 50%
+            Food -> Food : status = CRITICAL
+        else quality < 80%
+            Food -> Food : status = WARNING
+        end
+    else currentTemp powróciła do normy
+        Food -> Food : zatrzymanie degradacji
+    end
+    deactivate Food
+
+    Manager -> Pharma : updateCondition(currentTemp, dt)
+    activate Pharma
+    alt currentTemp poza zakresem [2°C, 8°C]
+        Pharma -> Pharma : gwałtowny spadek jakości
+        Pharma -> Pharma : status = REQUIRES_INSPECTION / COMPROMISED
+        Manager -> Stability : adjustTrust(-4.0)
+    else currentTemp powróciła do normy (+4°C)
+        note over Pharma
+            Rygor Farmaceutyczny (GDP):
+            Status NIE wraca automatycznie do SAFE!
+            Wymagany jest task PharmaAuditTask
+            (ręczny audyt rejestratora lub wysłanie technika).
+        end note
+    end
+    deactivate Pharma
+end
+
+Manager --> Engine : zaktualizowano partie i wskaźniki Zaufania/Kryzysu
+deactivate Manager
+deactivate Engine
+@enduml

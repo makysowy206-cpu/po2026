@@ -1,0 +1,53 @@
+@startuml 02-sekwencja-wydania-dyrektywy
+title FROSTNET // Podpisanie Dyrektywy w Księdze Dyrektyw (Book of Laws)
+
+autonumber
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam sequenceLifeLineBorderColor #c88a36
+skinparam sequenceLifeLineBackgroundColor #1c2229
+skinparam sequenceArrowColor #a8d5e5
+
+actor "Dyspozytor (Gracz)" as Player
+participant "GameBottomBar" as BottomBar
+participant "DirectiveBookDialog" as Dialog
+participant "DirectiveBook" as Book
+participant "Directive" as Dir
+participant "SimulationEngine" as Engine
+participant "TrustAndCrisisModel" as Stability
+participant "EventHistoryService" as History
+
+Player -> BottomBar : Kliknięcie [📜 KSIĘGA DYREKTYW]
+activate BottomBar
+BottomBar -> Dialog : open(directiveBook)
+deactivate BottomBar
+activate Dialog
+
+Dialog --> Player : Lista dostępnych dyrektyw + informacja o czasie odnowienia (cooldown)
+Player -> Dialog : Wybór i podpisanie dyrektywy (np. "Priorytet Farmaceutyczny GDP")
+
+Dialog -> Book : signDirective(directiveId, engine)
+activate Book
+
+alt cooldownSeconds == 0 ORAZ !directive.isSigned()
+    Book -> Dir : setSigned(true)
+    Book -> Dir : applyEffect(engine)
+    activate Dir
+    Dir -> Engine : ustaw priorytet przepływu Rdzenia na PHARMA_COLD
+    Dir --> Book : trustDelta (+6%), crisisDelta (+4%)
+    deactivate Dir
+
+    Book -> Stability : adjustTrust(trustDelta)
+    Book -> Stability : adjustCrisis(crisisDelta)
+    Book -> Book : cooldownSeconds = 1800.0
+    Book -> History : addEvent(DIRECTIVE_SIGNED, INFO)
+    Book --> Dialog : true (podpisano)
+    Dialog -> BottomBar : updateTrustAndCrisisBars()
+    Dialog --> Player : Zamknięcie Księgi Dyrektyw
+else Aktywny cooldown
+    Book --> Dialog : false (wymagane odczekanie na kolejną dyrektywę)
+end
+
+deactivate Book
+deactivate Dialog
+@enduml

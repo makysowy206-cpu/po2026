@@ -1,0 +1,56 @@
+@startuml 02-sekwencja-reakcji-gracza-na-awarie
+title FROSTNET // Reakcja Dyspozytora na Awarię: Nawigacja z Toasta, Task i Stabilizacja
+
+autonumber
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam sequenceLifeLineBorderColor #c88a36
+skinparam sequenceLifeLineBackgroundColor #1c2229
+skinparam sequenceArrowColor #a8d5e5
+
+actor "Dyspozytor (Gracz)" as Player
+participant "NotificationToastPanel" as Toast
+participant "GameView" as View
+participant "MapInteractionController" as Controller
+participant "ObjectInfoPanel" as Inspector
+participant "TaskMiniGameDialog" as MiniGame
+participant "TechnicalWindow" as Window
+participant "EventHistoryService" as History
+participant "TrustAndCrisisModel" as Stability
+
+Player -> Toast : Kliknięcie [🔍 PRZEJDŹ DO OBIEKTU] w powiadomieniu
+activate Toast
+Toast -> View : navigateToEventTarget(event)
+deactivate Toast
+activate View
+
+View -> Controller : handleObjectClicked(TechnicalWindow)
+activate Controller
+Controller -> Inspector : showObjectDetails(TechnicalWindow)
+activate Inspector
+Inspector --> Player : Panel rozszczelnionej klapy na Pierścieniu III + [🛠 DOMKNIJ KLAPĘ]
+deactivate Inspector
+deactivate Controller
+deactivate View
+
+Player -> Inspector : Kliknięcie [🛠 WYKONAJ TASKA RĘCZNIE]
+activate Inspector
+Inspector -> MiniGame : openTask(WindowSealTask)
+deactivate Inspector
+activate MiniGame
+
+Player -> MiniGame : Przesunięcie zasuwy i dokręcenie 4 śrub dociskowych
+MiniGame -> Window : seal()
+activate Window
+Window --> MiniGame : sealed = true
+deactivate Window
+
+MiniGame -> History : resolveMatchingEvent(WINDOW_UNSEALED, zoneId)
+activate History
+History --> MiniGame : zdarzenie zamknięte (active = false)
+deactivate History
+
+MiniGame -> Stability : adjustTrust(+2.0)
+MiniGame --> Player : Zatrzymanie napływu gorącego powietrza z zewnątrz
+deactivate MiniGame
+@enduml

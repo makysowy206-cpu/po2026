@@ -1,0 +1,60 @@
+@startuml 02-sekwencja-obslugi-awarii
+title FROSTNET // Ręczne Wyłączenie Parownika i Ryglowanie Śluzy Pierścieniowej
+
+autonumber
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam sequenceLifeLineBorderColor #c88a36
+skinparam sequenceLifeLineBackgroundColor #1c2229
+skinparam sequenceArrowColor #a8d5e5
+
+actor "Dyspozytor (Gracz)" as Player
+participant "WarehouseCanvas" as Canvas
+participant "MapInteractionController" as Controller
+participant "CoolingUnit" as Unit
+participant "ObjectInfoPanel" as Inspector
+participant "SimulationEngine" as Engine
+participant "TemperatureModel" as TempModel
+participant "StorageZone" as Zone
+
+Player -> Canvas : Kliknięcie w parownik sektorowy na pierścieniu
+activate Canvas
+Canvas -> Controller : handleObjectClicked(CoolingUnit)
+activate Controller
+Controller -> Inspector : showObjectDetails(CoolingUnit)
+activate Inspector
+Inspector --> Player : Prezentacja sprawności, szronienia i przycisku [WYŁĄCZ PAROWNIK]
+deactivate Inspector
+deactivate Controller
+deactivate Canvas
+
+Player -> Inspector : Kliknięcie [WYŁĄCZ PAROWNIK]
+activate Inspector
+Inspector -> Unit : toggleRunning()
+activate Unit
+Unit --> Inspector : running = false (Status: OFFLINE)
+deactivate Unit
+Inspector -> Controller : notifyStateChanged()
+deactivate Inspector
+
+note over Engine, Zone
+W kolejnych cyklach silnika symulacji:
+Parownik nie odbiera ciepła z komory (0 kW).
+Napływ ciepła z sąsiedniego pierścienia ogrzewa sektor,
+dopóki Rdzeń FrostNet nie skompensuje straty lub parownik nie wróci do pracy.
+end note
+
+Engine -> TempModel : calculateNextTemperature(zone, dt, ambientTemp, coreBonusKw)
+activate Engine
+activate TempModel
+TempModel -> Zone : getCoolingUnits()
+TempModel -> Unit : getEffectiveCoolingPower()
+Unit --> TempModel : 0.0 kW
+TempModel --> Engine : newTemp (wzrost temperatury)
+deactivate TempModel
+
+Engine -> Zone : setCurrentTemp(newTemp)
+Engine -> Engine : evaluateZoneAlarms(zone, newTemp, sensor)
+Engine -> Player : Wyświetlenie alertu w HUD i rozbłysk sektora na mapie pierścieniowej
+deactivate Engine
+@enduml

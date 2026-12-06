@@ -1,0 +1,379 @@
+@startuml 03-diagram-klas
+title FROSTNET // Diagram Klas Symulatora Chłodni Magazynowej (Architektura Docelowa)
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam packageStyle rectangle
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam classBorderColor #c88a36
+skinparam classBackgroundColor #1c2229
+skinparam ArrowColor #a8d5e5
+
+package "pl.chlodnia.model" {
+    enum ZoneId {
+        FREEZER
+        DEEP_FREEZE
+        FOOD_COLD
+        PHARMA_COLD
+        DRY_STORAGE
+        LOADING_DOCK
+        CORRIDOR
+    }
+
+    enum ZoneStatus {
+        NORMAL
+        WARNING
+        CRITICAL
+        OFFLINE
+    }
+
+    enum DeviceStatus {
+        OPERATIONAL
+        MAINTENANCE_REQUIRED
+        DAMAGED
+        OFFLINE
+    }
+
+    enum EventSeverity {
+        INFO
+        WARNING
+        CRITICAL
+        EMERGENCY
+    }
+
+    enum WarehouseEventType {
+        TEMPERATURE_OUT_OF_BOUNDS
+        TEMPERATURE_NORMALIZED
+        CORE_OVERHEATING
+        CORE_SHUTDOWN
+        COOLING_UNIT_FROSTED
+        PIPE_LEAK_REFRIGERANT
+        WINDOW_UNSEALED
+        SENSOR_CALIBRATION_DRIFT
+        DOOR_OPEN_TOO_LONG
+        PRODUCT_QUALITY_DEGRADATION
+        PHARMA_CHAIN_BREACH
+        DIRECTIVE_SIGNED
+    }
+
+    enum TaskType {
+        WINDOW_SEAL
+        DEFROST_EVAPORATOR
+        PIPE_PRESSURE
+        SENSOR_CALIBRATION
+        AIRLOCK_SEAL
+        PHARMA_AUDIT
+    }
+
+    enum WeatherCondition {
+        MILD
+        NIGHT_CHILL
+        HEAT_WAVE
+        EXTREME_HEAT_WAVE
+        GRID_BROWNOUT
+    }
+
+    abstract class MapObject {
+        -id: String
+        -name: String
+        -ringIndex: int
+        -angleDeg: double
+        -zoneId: ZoneId
+        +{abstract} getStatusDescription(): String
+        +{abstract} getDetails(): String
+    }
+
+    class FrostCore {
+        -powerLevel: int
+        -overdriveActive: boolean
+        -coreStress: double
+        -refrigerantPercent: double
+        -energyConsumptionKw: double
+        +setPowerLevel(level: int): void
+        +toggleOverdrive(): void
+        +refillRefrigerant(amount: double): void
+        +getCoolingOutputKw(): double
+        +update(deltaSeconds: double): void
+    }
+
+    class CoolingUnit {
+        -running: boolean
+        -health: double
+        -frostLevel: double
+        -nominalPowerKw: double
+        -deviceStatus: DeviceStatus
+        +getEffectiveCoolingPower(): double
+        +accumulateFrost(humidity: double, dt: double): void
+        +defrost(): void
+        +repair(): void
+    }
+
+    class TemperatureSensor {
+        -currentReading: double
+        -driftOffset: double
+        -calibrated: boolean
+        -deviceStatus: DeviceStatus
+        +updateReading(actualTemp: double, dt: double): void
+        +recalibrate(actualTemp: double): void
+    }
+
+    class Door {
+        -open: boolean
+        -airCurtainActive: boolean
+        -openDurationSeconds: double
+        +toggleOpen(): void
+        +toggleAirCurtain(): void
+        +updateSimulation(dt: double): void
+    }
+
+    class TechnicalWindow {
+        -sealed: boolean
+        -unsealedDurationSeconds: double
+        +seal(): void
+        +forceOpen(): void
+    }
+
+    class Shelf {
+        -capacity: int
+        -products: List<Product>
+        +addProduct(product: Product): void
+        +getOccupancyRatio(): double
+    }
+
+    class Pallet {
+        -assignedProduct: Product
+    }
+
+    class Product {
+        -id: String
+        -name: String
+        -category: ProductCategory
+        -quality: double
+        -status: ProductStatus
+        -quarantined: boolean
+        +updateCondition(currentTemp: double, dt: double): void
+        +inspectAndCertify(inspectorId: String): boolean
+    }
+
+    class StorageZone {
+        -id: ZoneId
+        -ringIndex: int
+        -currentTemp: double
+        -targetTemp: double
+        -humidity: double
+        -status: ZoneStatus
+        -coolingUnits: List<CoolingUnit>
+        -sensors: List<TemperatureSensor>
+        -doors: List<Door>
+        -windows: List<TechnicalWindow>
+        -products: List<Product>
+    }
+
+    class RingLayer {
+        -ringIndex: int
+        -name: String
+        -insulationFactor: double
+        -sectors: List<StorageZone>
+        +getAverageTemp(): double
+    }
+
+    class WarehouseMap {
+        -frostCore: FrostCore
+        -rings: List<RingLayer>
+        -zones: List<StorageZone>
+        -mapObjects: List<MapObject>
+        +getZoneById(id: ZoneId): StorageZone
+    }
+
+    class WarehouseEvent {
+        -id: String
+        -type: WarehouseEventType
+        -severity: EventSeverity
+        -day: int
+        -gameTime: String
+        -zoneId: ZoneId
+        -targetObjectId: String
+        -active: boolean
+        -acknowledged: boolean
+        +acknowledge(): void
+        +resolve(): void
+    }
+
+    MapObject <|-- FrostCore
+    MapObject <|-- CoolingUnit
+    MapObject <|-- TemperatureSensor
+    MapObject <|-- Door
+    MapObject <|-- TechnicalWindow
+    MapObject <|-- Shelf
+    MapObject <|-- Pallet
+    WarehouseMap *-- FrostCore
+    WarehouseMap *-- "3" RingLayer
+    RingLayer o-- StorageZone
+    StorageZone o-- CoolingUnit
+    StorageZone o-- TemperatureSensor
+    StorageZone o-- Door
+    StorageZone o-- TechnicalWindow
+    StorageZone o-- Product
+}
+
+package "pl.chlodnia.simulation" {
+    interface GameModeStrategy {
+        +generateWeatherSchedule(): List<WeatherDay>
+        +isVictoryReached(day: int, trust: double, crisis: double): boolean
+        +getModeName(): String
+    }
+
+    class SevenDaysScenarioMode
+    class EndlessMode
+    GameModeStrategy <|.. SevenDaysScenarioMode
+    GameModeStrategy <|.. EndlessMode
+
+    class WeatherDay {
+        -day: int
+        -condition: WeatherCondition
+        -peakAmbientTemp: double
+        -nightAmbientTemp: double
+    }
+
+    class WeatherForecast {
+        -schedule: List<WeatherDay>
+        -currentAmbientTemp: double
+        +getAmbientTempAt(day: int, daySeconds: double): double
+        +getUpcomingDays(fromDay: int, count: int): List<WeatherDay>
+    }
+
+    class TemperatureModel {
+        +calculateNextTemperature(zone: StorageZone, dt: double): double
+        +calculateNextTemperature(zone: StorageZone, dt: double, ambient: double, coreBonusKw: double): double
+    }
+
+    abstract class MaintenanceTask {
+        -id: String
+        -type: TaskType
+        -zoneId: ZoneId
+        -targetObjectId: String
+        -progress: double
+        -assignedToCrew: boolean
+        -completed: boolean
+        +{abstract} resolveManually(): void
+        +advanceByCrew(dt: double, speedFactor: double): void
+    }
+
+    class WindowSealTask
+    class DefrostEvaporatorTask
+    class PipePressureTask
+    class SensorCalibrationTask
+    class AirlockSealTask
+    class PharmaAuditTask
+
+    MaintenanceTask <|-- WindowSealTask
+    MaintenanceTask <|-- DefrostEvaporatorTask
+    MaintenanceTask <|-- PipePressureTask
+    MaintenanceTask <|-- SensorCalibrationTask
+    MaintenanceTask <|-- AirlockSealTask
+    MaintenanceTask <|-- PharmaAuditTask
+
+    class CrewManager {
+        -totalTechnicians: int
+        -availableTechnicians: int
+        -activeTasks: List<MaintenanceTask>
+        +assignCrewToTask(task: MaintenanceTask): boolean
+        +updateTasks(dt: double, speedMultiplier: double): void
+    }
+
+    abstract class Directive {
+        -id: String
+        -title: String
+        -description: String
+        -signed: boolean
+        +{abstract} applyEffect(engine: SimulationEngine): void
+        +getTrustDelta(): double
+        +getCrisisDelta(): double
+    }
+
+    class DirectiveBook {
+        -availableDirectives: List<Directive>
+        -cooldownSeconds: double
+        +signDirective(id: String, engine: SimulationEngine): boolean
+    }
+
+    class TrustAndCrisisModel {
+        -trustLevel: double
+        -crisisLevel: double
+        +adjustTrust(delta: double): void
+        +adjustCrisis(delta: double): void
+        +isGameOver(): boolean
+    }
+
+    interface SimulationListener {
+        +onClockTick(day: int, timeStr: String): void
+        +onStateUpdated(): void
+        +onAlarmRaised(zone: StorageZone, title: String, msg: String, critical: boolean): void
+        +onEventGenerated(event: WarehouseEvent): void
+        +onTaskCreated(task: MaintenanceTask): void
+    }
+
+    class SimulationEngine {
+        -gameMode: GameModeStrategy
+        -weatherForecast: WeatherForecast
+        -temperatureModel: TemperatureModel
+        -crewManager: CrewManager
+        -directiveBook: DirectiveBook
+        -stabilityModel: TrustAndCrisisModel
+        -energyKwh: double
+        -budgetPln: double
+        +advanceSimulation(deltaSeconds: double): void
+    }
+
+    SimulationEngine --> GameModeStrategy
+    SimulationEngine --> WeatherForecast
+    SimulationEngine --> TemperatureModel
+    SimulationEngine --> CrewManager
+    SimulationEngine --> DirectiveBook
+    SimulationEngine --> TrustAndCrisisModel
+    SimulationEngine o-- SimulationListener
+    CrewManager o-- MaintenanceTask
+    DirectiveBook o-- Directive
+    WeatherForecast o-- WeatherDay
+}
+
+package "pl.chlodnia.service" {
+    class EventHistoryService {
+        -events: List<WarehouseEvent>
+        +addEvent(event: WarehouseEvent): void
+        +resolveMatchingEvent(type: WarehouseEventType, zoneId: ZoneId): void
+        +getActiveAlarmCount(): int
+    }
+}
+
+package "pl.chlodnia.view" {
+    class GameView
+    class GameTopBar
+    class GameBottomBar
+    class WarehouseCanvas
+    class WarehouseRenderer
+    class ParticleSystem
+    class ObjectInfoPanel
+    class TaskMiniGameDialog
+    class DirectiveBookDialog
+    class NotificationToastPanel
+    class EventHistoryDialog
+
+    GameView ..|> SimulationListener
+    GameView --> SimulationEngine
+    GameView --> GameTopBar
+    GameView --> GameBottomBar
+    GameView --> WarehouseCanvas
+    GameView --> ObjectInfoPanel
+    GameView --> TaskMiniGameDialog
+    GameView --> DirectiveBookDialog
+    GameView --> NotificationToastPanel
+    GameView --> EventHistoryDialog
+    WarehouseCanvas --> WarehouseRenderer
+    WarehouseRenderer --> ParticleSystem
+}
+
+SimulationEngine --> EventHistoryService
+SimulationEngine --> WarehouseMap
+@enduml

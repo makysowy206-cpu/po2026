@@ -1,0 +1,55 @@
+@startuml 02-sekwencja-przeciazenia-rdzenia
+title FROSTNET // Sterowanie Mocą Rdzenia FrostNet i Tryb Przeciążenia (Overdrive)
+
+autonumber
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam sequenceLifeLineBorderColor #c88a36
+skinparam sequenceLifeLineBackgroundColor #1c2229
+skinparam sequenceArrowColor #a8d5e5
+
+actor "Dyspozytor (Gracz)" as Player
+participant "ObjectInfoPanel" as Inspector
+participant "FrostCore" as Core
+participant "SimulationEngine" as Engine
+participant "EventHistoryService" as History
+participant "TrustAndCrisisModel" as Stability
+participant "GameView" as View
+
+Player -> Inspector : Ustawienie mocy Rdzenia (np. Poziom 4) i kliknięcie [🔥 WŁĄCZ OVERDRIVE]
+activate Inspector
+Inspector -> Core : setPowerLevel(4)
+Inspector -> Core : toggleOverdrive()
+activate Core
+Core --> Inspector : overdriveActive = true (+50% mocy chłodzenia)
+deactivate Core
+deactivate Inspector
+
+loop kolejne takty symulacji podczas fali upałów
+    Engine -> Core : update(deltaSeconds)
+    activate Engine
+    activate Core
+    Core -> Core : coreStress += stressRate * deltaSeconds
+    Core -> Core : energyKwh -= consumption(powerLevel) * deltaSeconds
+
+    alt coreStress >= 75% oraz < 100%
+        Core --> Engine : ostrzeżenie o przegrzaniu uszczelek
+        Engine -> View : onAlarmRaised(null, "STRES RDZENIA", "Przegrzanie > 75%", false)
+    else coreStress >= 100%
+        Core -> Core : overdriveActive = false
+        Core -> Core : powerLevel = 0 (AWARYJNE WYŁĄCZENIE)
+        Core --> Engine : awaria krytyczna CORE_SHUTDOWN
+        Engine -> History : addEvent(CORE_SHUTDOWN, EMERGENCY)
+        Engine -> Stability : adjustCrisis(+15.0)
+        Engine -> Stability : adjustTrust(-10.0)
+        Engine -> View : onEventGenerated(event)
+    end
+    deactivate Core
+    deactivate Engine
+end
+
+note over Player, Core
+Aby uniknąć awarii przy 100%, gracz powinien wyłączyć Overdrive
+przed progiem krytycznym i pozwolić Rdzeniowi schłodzić sprężarki.
+end note
+@enduml

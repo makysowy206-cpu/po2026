@@ -1,0 +1,10 @@
+# Maven build outputs
+target/
+**/target/
+
+# Syncthing metadata
+.stfolder/
+
+# Compiled Java & logs
+*.class
+*.log

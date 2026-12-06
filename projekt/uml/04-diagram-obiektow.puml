@@ -1,0 +1,130 @@
+@startuml 04-diagram-obiektow
+title FROSTNET // Diagram Obiektów (Stan symulacji: Dzień 3, 14:20 — Fala Upałów +36°C)
+
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam objectBorderColor #c88a36
+skinparam objectBackgroundColor #1c2229
+skinparam ArrowColor #a8d5e5
+
+object "engine : SimulationEngine" as engine {
+    currentDay = 3
+    time = "14:20:00"
+    energyKwh = 385.0
+    budgetPln = 41200.0
+    speedMultiplier = 1.0
+}
+
+object "mode : SevenDaysScenarioMode" as mode {
+    targetDays = 7
+}
+
+object "forecast : WeatherForecast" as forecast {
+    currentAmbientTemp = 36.0
+    condition = HEAT_WAVE
+}
+
+object "stability : TrustAndCrisisModel" as stability {
+    trustLevel = 76.0
+    crisisLevel = 28.0
+}
+
+object "core : FrostCore" as core {
+    id = "CORE_01"
+    powerLevel = 3
+    overdriveActive = true
+    coreStress = 64.0
+    refrigerantPercent = 82.0
+}
+
+object "ring1 : RingLayer" as ring1 {
+    ringIndex = 1
+    name = "Pierścień I - Krytyczny"
+    insulationFactor = 0.92
+}
+
+object "ring3 : RingLayer" as ring3 {
+    ringIndex = 3
+    name = "Pierścień III - Zewnętrzny"
+    insulationFactor = 0.55
+}
+
+object "zoneFreezer : StorageZone" as zFreezer {
+    id = FREEZER
+    currentTemp = -21.5
+    targetTemp = -22.0
+    humidity = 68.0
+    status = WARNING
+}
+
+object "zonePharma : StorageZone" as zPharma {
+    id = PHARMA_COLD
+    currentTemp = 5.4
+    targetTemp = 5.0
+    status = NORMAL
+}
+
+object "zoneDock : StorageZone" as zDock {
+    id = LOADING_DOCK
+    currentTemp = 16.5
+    targetTemp = 14.0
+    status = WARNING
+}
+
+object "evap1 : CoolingUnit" as evap1 {
+    id = "COOL_01"
+    running = true
+    health = 88.0
+    frostLevel = 74.0
+    deviceStatus = MAINTENANCE_REQUIRED
+}
+
+object "win1 : TechnicalWindow" as win1 {
+    id = "WIN_02"
+    sealed = false
+    unsealedDurationSeconds = 45.0
+}
+
+object "taskDefrost : DefrostEvaporatorTask" as taskDefrost {
+    id = "TASK_104"
+    type = DEFROST_EVAPORATOR
+    progress = 0.0
+    assignedToCrew = false
+}
+
+object "taskWindow : WindowSealTask" as taskWindow {
+    id = "TASK_105"
+    type = WINDOW_SEAL
+    progress = 0.55
+    assignedToCrew = true
+}
+
+object "crew : CrewManager" as crew {
+    totalTechnicians = 4
+    availableTechnicians = 3
+}
+
+object "dirPharma : Directive" as dirPharma {
+    id = "DIR_GDP_PRIORITY"
+    title = "Priorytet Farmaceutyczny GDP"
+    signed = true
+}
+
+engine --> mode
+engine --> forecast
+engine --> stability
+engine --> core
+engine --> crew
+engine --> dirPharma
+
+ring1 --> zFreezer
+ring1 --> zPharma
+ring3 --> zDock
+
+zFreezer --> evap1
+zDock --> win1
+
+taskDefrost --> evap1 : dotyczy
+taskWindow --> win1 : dotyczy
+crew --> taskWindow : realizuje w tle
+@enduml

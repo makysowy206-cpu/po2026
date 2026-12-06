@@ -1,0 +1,58 @@
+@startuml 02-sekwencja-obslugi-alarmu
+title FROSTNET // Generowanie Alarmu, Powiadomienia Toast i Wpływ na Kryzys
+
+autonumber
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam sequenceLifeLineBorderColor #c88a36
+skinparam sequenceLifeLineBackgroundColor #1c2229
+skinparam sequenceArrowColor #a8d5e5
+
+participant "SimulationEngine" as Engine
+participant "Door" as Door
+participant "EventHistoryService" as History
+participant "TrustAndCrisisModel" as Stability
+participant "SimulationListener\n(GameView)" as View
+participant "NotificationToastPanel" as Toast
+participant "GameTopBar" as TopBar
+participant "GameBottomBar" as BottomBar
+
+[-> Engine : tick() (Cykl symulacji)
+activate Engine
+
+Engine -> Door : updateSimulation(dt)
+activate Door
+Door --> Engine : openDurationSeconds >= 30.0 s (bez kurtyny)
+deactivate Door
+
+Engine -> History : getEventById("DOOR-DOOR_01")
+History --> Engine : null (brak aktywnego wpisu)
+
+create participant "WarehouseEvent" as Evt
+Engine -> Evt : new(DOOR_OPEN_TOO_LONG, WARNING, "ŚLUZA OTWARTA")
+activate Evt
+deactivate Evt
+
+Engine -> History : addEvent(evt)
+activate History
+History --> Engine : dodano do historii audytowej
+deactivate History
+
+Engine -> Stability : adjustCrisis(+2.0)
+activate Stability
+Stability --> Engine : crisisLevel zaktualizowany
+deactivate Stability
+
+Engine -> View : onEventGenerated(evt)
+activate View
+View -> Toast : showNotification(evt)
+activate Toast
+Toast --> View : Wyświetlenie toasta z przyciskiem [PRZEJDŹ]
+deactivate Toast
+
+View -> TopBar : updateActiveAlarmsBadge(count)
+View -> BottomBar : updateTrustAndCrisisBars()
+deactivate View
+
+deactivate Engine
+@enduml

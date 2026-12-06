@@ -1,0 +1,88 @@
+@startuml 02-sekwencja-monitorowania-temperatury
+title FROSTNET // Cykl Monitorowania Temperatury Pierścieni, Pogody i Szronienia
+
+autonumber
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam sequenceLifeLineBorderColor #c88a36
+skinparam sequenceLifeLineBackgroundColor #1c2229
+skinparam sequenceArrowColor #a8d5e5
+skinparam sequenceBoxBorderColor #c88a36
+
+box "Warstwa Symulacji" #161b22
+participant "SimulationEngine" as Engine
+participant "WeatherForecast" as Weather
+participant "FrostCore" as Core
+participant "TemperatureModel" as TempModel
+participant "StorageZone" as Zone
+participant "CoolingUnit" as Evap
+participant "TemperatureSensor" as Sensor
+end box
+
+box "Warstwa Prezentacji" #1c2229
+participant "SimulationListener\n(GameView)" as View
+participant "GameTopBar" as TopBar
+participant "GameBottomBar" as BottomBar
+end box
+
+[-> Engine : tick() (Takt symulacji co 200 ms)
+activate Engine
+
+Engine -> Weather : getAmbientTempAt(currentDay, currentDaySeconds)
+activate Weather
+Weather --> Engine : ambientTemp (°C, np. Fala Upałów +36°C)
+deactivate Weather
+
+Engine -> Core : update(deltaSeconds)
+activate Core
+Core --> Engine : coreCoolingKw, coreStress, refrigerantPercent
+deactivate Core
+
+loop dla każdego pierścienia i sektora (StorageZone)
+    Engine -> Evap : accumulateFrost(zone.getHumidity(), deltaSeconds)
+    activate Evap
+    Evap --> Engine : frostLevel (%), effectivePowerKw
+    deactivate Evap
+
+    Engine -> TempModel : calculateNextTemperature(zone, dt, ambientTemp, coreCoolingKw)
+    activate TempModel
+    TempModel -> Zone : getDoors(), getWindows(), getRingIndex()
+    TempModel --> Engine : newTemperature (°C)
+    deactivate TempModel
+
+    Engine -> Zone : setCurrentTemp(newTemperature)
+    Engine -> Zone : recordTemperatureHistory(newTemperature)
+
+    Engine -> Sensor : updateReading(newTemperature, dt)
+    activate Sensor
+    Sensor --> Engine : reading, isCalibrated()
+    deactivate Sensor
+
+    Engine -> Engine : evaluateZoneAlarms(zone, newTemperature, sensor)
+    alt Temperatura poza progiem ORAZ !isActiveAlarmRaised()
+        Engine -> Zone : setActiveAlarmRaised(true)
+        Engine -> Zone : setStatus(CRITICAL lub WARNING)
+        Engine -> View : onAlarmRaised(zone, "ALARM TERMICZNY", msg, true)
+        activate View
+        View -> BottomBar : setLogMessage("⚠ [ALARM]: " + msg)
+        deactivate View
+    else Temperatura wróciła do normy ORAZ isActiveAlarmRaised()
+        Engine -> Zone : setActiveAlarmRaised(false)
+        Engine -> Zone : setStatus(NORMAL)
+        Engine -> View : onAlarmResolved(zone, "Temperatura ustabilizowana")
+        activate View
+        View -> BottomBar : setLogMessage("✓ [NORMA]: " + msg)
+        deactivate View
+    end
+end
+
+Engine -> View : onClockTick(day, timeStr)
+activate View
+View -> TopBar : updateAmbientThermometer(ambientTemp)
+deactivate View
+
+Engine -> View : onStateUpdated()
+
+[<-- Engine : zakończenie cyklu
+deactivate Engine
+@enduml

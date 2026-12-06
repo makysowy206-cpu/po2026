@@ -1,0 +1,66 @@
+@startuml 02-sekwencja-wykonania-taska
+title FROSTNET // Wykonanie Taska Serwisowego (Mini-Gra Ręczna vs Załoga)
+
+autonumber
+skinparam backgroundColor #14181d
+skinparam defaultFontColor #e8eef2
+skinparam sequenceLifeLineBorderColor #c88a36
+skinparam sequenceLifeLineBackgroundColor #1c2229
+skinparam sequenceArrowColor #a8d5e5
+
+actor "Dyspozytor (Gracz)" as Player
+participant "SimulationEngine" as Engine
+participant "CoolingUnit" as Unit
+participant "GameView" as View
+participant "TaskMiniGameDialog" as MiniGame
+participant "DefrostEvaporatorTask" as Task
+participant "CrewManager" as Crew
+participant "EventHistoryService" as History
+
+Engine -> Unit : sprawdz stan oblodzenia (frostLevel >= 70%)
+activate Engine
+create participant "DefrostEvaporatorTask" as Task
+Engine -> Task : new(DEFROST_EVAPORATOR, unit.getId())
+Engine -> View : onTaskCreated(task)
+deactivate Engine
+
+View --> Player : Wyświetlenie ikony taska na parowniku i w panelu inspektora
+
+alt Ścieżka A: Gracz wykonuje taska samodzielnie (styl Among Us)
+    Player -> View : Kliknięcie [🛠 WYKONAJ TASKA RĘCZNIE]
+    activate View
+    View -> MiniGame : openTask(task)
+    deactivate View
+    activate MiniGame
+    Player -> MiniGame : Przełączenie zaworu gorących par + opróżnienie skroplin
+    MiniGame -> Task : resolveManually()
+    activate Task
+    Task -> Unit : defrost()
+    activate Unit
+    Unit --> Task : frostLevel = 0%, status = OPERATIONAL
+    deactivate Unit
+    Task --> MiniGame : completed = true
+    deactivate Task
+    MiniGame -> History : resolveMatchingEvent(COOLING_UNIT_FROSTED, zoneId)
+    MiniGame --> Player : Zamknięcie mini-gry (natychmiastowy efekt)
+    deactivate MiniGame
+else Ścieżka B: Gracz wysyła technika z Załogi
+    Player -> Crew : assignCrewToTask(task)
+    activate Crew
+    Crew -> Crew : availableTechnicians--
+    Crew -> Task : setAssignedToCrew(true)
+    deactivate Crew
+
+    loop kolejne cykle symulacji
+        Engine -> Crew : updateTasks(deltaSeconds, speedMultiplier)
+        activate Crew
+        Crew -> Task : advanceByCrew(deltaSeconds, crewEfficiency)
+        alt progress >= 1.0
+            Task -> Unit : defrost()
+            Crew -> Crew : availableTechnicians++
+            Crew -> History : resolveMatchingEvent(COOLING_UNIT_FROSTED, zoneId)
+        end
+        deactivate Crew
+    end
+end
+@enduml

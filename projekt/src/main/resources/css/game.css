@@ -1,0 +1,163 @@
+/* ==========================================================================
+   KRIO-SYS // SYSTEM ZARZĄDZANIA CHŁODNIĄ MAGAZYNOWĄ
+   Styl gry 2D Indie / Retro Pixel-Art / Cyber-Cryo Theme
+   ========================================================================== */
+
+.root {
+    -fx-font-family: 'Consolas', 'Courier New', 'Segoe UI', monospace;
+    -fx-background-color: #0b1017;
+    -fx-text-fill: #e0f2fe;
+}
+
+/* --- TŁA I PANELE --- */
+.retro-pane {
+    -fx-background-color: rgba(13, 19, 26, 0.95);
+    -fx-border-color: #00f0ff;
+    -fx-border-width: 2px;
+    -fx-border-style: solid;
+    -fx-padding: 16px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 240, 255, 0.25), 10, 0, 0, 0);
+}
+
+.retro-panel-header {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00f0ff;
+    -fx-padding: 0 0 10 0;
+}
+
+/* --- PRZYCISKI W STYLU RETRO PIXEL-ART --- */
+.pixel-btn {
+    -fx-background-color: #132233;
+    -fx-text-fill: #7fe8ff;
+    -fx-font-family: 'Consolas', monospace;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-border-color: #00f0ff;
+    -fx-border-width: 2px;
+    -fx-border-radius: 0px;
+    -fx-background-radius: 0px;
+    -fx-padding: 10px 24px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.6), 4, 0, 3, 3);
+}
+
+.pixel-btn:hover {
+    -fx-background-color: #00f0ff;
+    -fx-text-fill: #0b1017;
+    -fx-border-color: #ffffff;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 240, 255, 0.8), 12, 0, 0, 0);
+}
+
+.pixel-btn:pressed {
+    -fx-background-color: #00b4d8;
+    -fx-text-fill: #0b1017;
+    -fx-translate-y: 2px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.8), 1, 0, 1, 1);
+}
+
+/* Warianty przycisków */
+.pixel-btn-danger {
+    -fx-background-color: #2b1318;
+    -fx-text-fill: #ff6b81;
+    -fx-border-color: #ff3860;
+}
+
+.pixel-btn-danger:hover {
+    -fx-background-color: #ff3860;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #ffffff;
+    -fx-effect: dropshadow(three-pass-box, rgba(255, 56, 96, 0.8), 12, 0, 0, 0);
+}
+
+.pixel-btn-success {
+    -fx-background-color: #11291f;
+    -fx-text-fill: #2ed573;
+    -fx-border-color: #2ed573;
+}
+
+.pixel-btn-success:hover {
+    -fx-background-color: #2ed573;
+    -fx-text-fill: #0b1017;
+    -fx-border-color: #ffffff;
+    -fx-effect: dropshadow(three-pass-box, rgba(46, 213, 115, 0.8), 12, 0, 0, 0);
+}
+
+/* --- ETYKIETY I TEKSTY --- */
+.game-title {
+    -fx-font-family: 'Consolas', monospace;
+    -fx-font-size: 42px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #00f0ff;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 240, 255, 0.7), 16, 0, 0, 0);
+}
+
+.game-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: #7fe8ff;
+    -fx-font-weight: normal;
+}
+
+.status-badge-ok {
+    -fx-background-color: rgba(46, 213, 115, 0.2);
+    -fx-border-color: #2ed573;
+    -fx-border-width: 1px;
+    -fx-text-fill: #2ed573;
+    -fx-padding: 4px 10px;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.status-badge-warning {
+    -fx-background-color: rgba(255, 179, 56, 0.2);
+    -fx-border-color: #ffb830;
+    -fx-border-width: 1px;
+    -fx-text-fill: #ffb830;
+    -fx-padding: 4px 10px;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+.status-badge-critical {
+    -fx-background-color: rgba(255, 56, 96, 0.2);
+    -fx-border-color: #ff3860;
+    -fx-border-width: 1px;
+    -fx-text-fill: #ff3860;
+    -fx-padding: 4px 10px;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+}
+
+/* --- LISTY I TABELE RETRO --- */
+.list-view {
+    -fx-background-color: #0d1520;
+    -fx-border-color: #1b2f44;
+    -fx-border-width: 1px;
+}
+
+.list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #e0f2fe;
+    -fx-padding: 8px;
+}
+
+.list-cell:filled:hover {
+    -fx-background-color: #1a3045;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: #00f0ff;
+    -fx-text-fill: #0b1017;
+}
+
+/* --- SCROLLBAR W STYLU PIXEL ART --- */
+.scroll-bar:vertical, .scroll-bar:horizontal {
+    -fx-background-color: #0d131a;
+}
+.scroll-bar .thumb {
+    -fx-background-color: #1e334a;
+    -fx-background-radius: 0px;
+}
+.scroll-bar .thumb:hover {
+    -fx-background-color: #00f0ff;
+}
