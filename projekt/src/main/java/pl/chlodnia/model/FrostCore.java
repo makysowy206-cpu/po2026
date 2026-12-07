@@ -23,9 +23,11 @@ public class FrostCore extends MapObject {
     static final double CONSUMPTION_KW_PER_LEVEL = 6.0;
     static final double OVERDRIVE_CONSUMPTION_MULTIPLIER = 1.8;
 
-    static final double OVERDRIVE_STRESS_RATE_PER_LEVEL = 0.15; // %/s na poziom mocy
-    static final double MAX_LEVEL_STRESS_RATE = 0.05;           // %/s przy mocy 5 bez Overdrive
-    static final double STRESS_COOLDOWN_RATE = 0.25;            // %/s gdy rdzeń odpoczywa
+    static final double OVERDRIVE_STRESS_RATE_PER_LEVEL = 0.35; // %/s na poziom mocy (przy zimnym rdzeniu)
+    static final double MAX_LEVEL_STRESS_RATE = 0.15;           // %/s przy mocy 5 bez Overdrive
+    static final double STRESS_COOLDOWN_RATE = 0.5;             // %/s gdy rdzeń odpoczywa
+    /** Rozgrzany rdzeń przegrzewa się szybciej: tempo × (1 + stres/100), czyli do 2× przy 100%. */
+    static final double STRESS_SELF_HEATING = 1.0;
 
     static final double REFRIGERANT_USE_PER_LEVEL = 0.002;      // %/s na poziom mocy
     static final double LOW_REFRIGERANT_THRESHOLD = 20.0;       // poniżej spada wydajność
@@ -134,9 +136,9 @@ public class FrostCore extends MapObject {
         if (shutdown || powerLevel == 0) {
             stressRate = -STRESS_COOLDOWN_RATE;
         } else if (overdriveActive) {
-            stressRate = OVERDRIVE_STRESS_RATE_PER_LEVEL * powerLevel;
+            stressRate = OVERDRIVE_STRESS_RATE_PER_LEVEL * powerLevel * (1 + STRESS_SELF_HEATING * coreStress / 100.0);
         } else if (powerLevel == MAX_POWER_LEVEL) {
-            stressRate = MAX_LEVEL_STRESS_RATE;
+            stressRate = MAX_LEVEL_STRESS_RATE * (1 + STRESS_SELF_HEATING * coreStress / 100.0);
         } else {
             stressRate = -STRESS_COOLDOWN_RATE;
         }
