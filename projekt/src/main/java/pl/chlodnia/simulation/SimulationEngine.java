@@ -31,6 +31,7 @@ public class SimulationEngine {
     private final CrewManager crewManager;
     private final DirectiveBook directiveBook;
     private final TrustAndCrisisModel stabilityModel;
+    private final ConstructionManager constructionManager;
     private final Random random;
     private final AtomicInteger taskIdSeq = new AtomicInteger(100);
     private final List<SimulationListener> listeners = new CopyOnWriteArrayList<>();
@@ -58,6 +59,10 @@ public class SimulationEngine {
     private volatile ZoneId priorityZone = null;
     private volatile boolean gameFinished = false;
     private volatile boolean victory = false;
+    /** Pobór elektryczny agregatu jako ułamek jego mocy chłodniczej. */
+    static final double UNIT_ELECTRIC_RATIO = 0.3;
+    private volatile double lastDailyRevenue = 0.0;
+    private int tasksCompleted = 0;
 
     // Czas w grze (Dzień 1, 08:00:00)
     private int currentDay = 1;
@@ -84,6 +89,7 @@ public class SimulationEngine {
         this.stabilityModel = new TrustAndCrisisModel();
         this.random = new Random(seed);
         this.clockScale = gameMode.getClockScale();
+        this.constructionManager = new ConstructionManager(this);
     }
 
     public synchronized void start() {
@@ -154,6 +160,7 @@ public class SimulationEngine {
         while (currentDaySeconds >= 24 * 3600.0) {
             currentDaySeconds -= 24 * 3600.0;
             currentDay++;
+            onNewDay();
         }
         String timeStr = getTimeString();
 
@@ -170,6 +177,9 @@ public class SimulationEngine {
         for (StorageZone zone : map.getZones()) {
             for (CoolingUnit unit : zone.getCoolingUnits()) {
                 unit.accumulateFrost(zone.getHumidity(), deltaSeconds);
+                if (unit.isRunning()) {
+                    chargeEnergy(unit.getNominalPowerKw() * UNIT_ELECTRIC_RATIO, deltaSeconds, weather);
+                }
             }
             double newTemp = temperatureModel.calculateNextTemperature(zone, deltaSeconds,
                     ambientTemp, coreShares.getOrDefault(zone.getId(), 0.0));
@@ -237,11 +247,7 @@ public class SimulationEngine {
         FrostCore core = map.getFrostCore();
         FrostCore.CoreAlert alert = core.update(deltaSeconds);
 
-        // Energia liczona w czasie zegara gry (kWh realnej doby)
-        double kwh = core.getEnergyConsumptionKw() * deltaSeconds * clockScale / 3600.0;
-        energyKwh += kwh;
-        double price = ENERGY_PRICE_PLN_PER_KWH * energyPriceMultiplier * (weather.isGridStress() ? 2.0 : 1.0);
-        budget = Math.max(0.0, budget - kwh * price);
+        chargeEnergy(core.getEnergyConsumptionKw(), deltaSeconds, weather);
 
         if (alert == FrostCore.CoreAlert.OVERHEAT_WARNING) {
             raiseEvent("CORE-HEAT-" + core.getId(), WarehouseEventType.CORE_OVERHEATING, EventSeverity.WARNING,
@@ -261,6 +267,83 @@ public class SimulationEngine {
         if (!core.isShutdown()) {
             resolveEventById("CORE-DOWN-" + core.getId());
         }
+    }
+
+    /** Energia liczona w czasie zegara gry (kWh realnej doby) i od razu opłacana z budżetu. */
+    private void chargeEnergy(double kw, double deltaSeconds, WeatherCondition weather) {
+        double kwh = kw * deltaSeconds * clockScale / 3600.0;
+        energyKwh += kwh;
+        double price = ENERGY_PRICE_PLN_PER_KWH * energyPriceMultiplier * (weather.isGridStress() ? 2.0 : 1.0);
+        budget = Math.max(0.0, budget - kwh * price);
+    }
+
+    // ===================== FROSTNET: ekonomia i budowa =====================
+
+    /** Dzienna wartość kontraktu za partię w dobrym stanie [PLN]. */
+    static double productDailyValue(Product p) {
+        switch (p.getCategory()) {
+            case PHARMA_VACCINE:
+            case PHARMA_INSULIN: return 500.0;
+            case FOOD_FROZEN: return 300.0;
+            case FOOD_FRESH: return 250.0;
+            default: return 120.0;
+        }
+    }
+
+    /** Przychód z kontraktów: zdrowe partie × mnożnik Zaufania (0.5 … 1.5). */
+    public double computeDailyRevenue() {
+        double sum = 0.0;
+        for (StorageZone zone : map.getZones()) {
+            for (Product p : zone.getProducts()) {
+                switch (p.getStatus()) {
+                    case GOOD: case SAFE: sum += productDailyValue(p); break;
+                    case WARNING: case REQUIRES_INSPECTION: sum += productDailyValue(p) / 2.0; break;
+                    default: break;
+                }
+            }
+        }
+        return sum * (0.5 + stabilityModel.getTrustLevel() / 100.0);
+    }
+
+    private void onNewDay() {
+        double revenue = computeDailyRevenue();
+        lastDailyRevenue = revenue;
+        budget += revenue;
+        WeatherDay w = weatherForecast.getDay(currentDay);
+        WarehouseEvent evt = new WarehouseEvent("DAY-" + nextEventId(), WarehouseEventType.DAILY_REPORT, EventSeverity.INFO,
+                currentDay, "00:00:00", null, null, "DZIEŃ " + currentDay,
+                String.format("Przychód z kontraktów: +%.0f PLN. Prognoza: %s %s (do %.0f°C).",
+                        revenue, w.getCondition().getIcon(), w.getCondition().getLabel(), w.getPeakAmbientTemp()));
+        evt.resolve();
+        eventHistoryService.addEvent(evt);
+        emitEvent(evt);
+        int day = currentDay;
+        dispatch(() -> {
+            for (SimulationListener l : listeners) l.onNewDay(day, revenue);
+        });
+    }
+
+    /** Powód, dla którego nie można budować (null = można). */
+    public synchronized String checkCanBuild(RingSector sector, BuildingType type) {
+        return constructionManager.checkCanBuild(sector, type);
+    }
+
+    /** Buduje budynek w sektorze; zwraca null i nic nie zmienia, jeśli budowa jest niemożliwa. */
+    public synchronized Building constructBuilding(RingSector sector, BuildingType type) {
+        if (gameFinished || constructionManager.checkCanBuild(sector, type) != null) {
+            return null;
+        }
+        Building b = constructionManager.build(sector, type);
+        WarehouseEvent evt = new WarehouseEvent("BLD-" + nextEventId(), WarehouseEventType.BUILDING_CONSTRUCTED,
+                EventSeverity.INFO, currentDay, getTimeString(), b.getZoneId(), b.getId(),
+                "BUDOWA UKOŃCZONA", type.getLabel() + " — " + b.getSector());
+        evt.resolve();
+        eventHistoryService.addEvent(evt);
+        emitEvent(evt);
+        dispatch(() -> {
+            for (SimulationListener l : listeners) l.onBuildingConstructed(b);
+        });
+        return b;
     }
 
     /**
@@ -442,6 +525,7 @@ public class SimulationEngine {
     }
 
     private void onTaskFinished(MaintenanceTask task, boolean manual) {
+        tasksCompleted++;
         resolveEventById(task.getRelatedEventId());
         double reward = task.getType().getManualTrustReward();
         stabilityModel.adjustTrust(manual ? reward : reward / 2.0);
@@ -854,5 +938,8 @@ public class SimulationEngine {
     public void setRandomIncidentsEnabled(boolean enabled) { this.randomIncidentsEnabled = enabled; }
     public boolean isGameFinished() { return gameFinished; }
     public boolean isVictory() { return victory; }
+    public double getLastDailyRevenue() { return lastDailyRevenue; }
+    public int getTasksCompleted() { return tasksCompleted; }
+    public String getCurrentTimeString() { return getTimeString(); }
     public EventHistoryService getEventHistoryService() { return eventHistoryService; }
 }

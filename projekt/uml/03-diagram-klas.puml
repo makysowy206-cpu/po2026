@@ -181,10 +181,62 @@ package "pl.chlodnia.model" {
     class WarehouseMap {
         -frostCore: FrostCore
         -rings: List<RingLayer>
+        -sectors: List<RingSector>
         -zones: List<StorageZone>
+        -buildings: List<Building>
         -mapObjects: List<MapObject>
         +getZoneById(id: ZoneId): StorageZone
+        +getSector(ring: int, index: int): RingSector
+        +findNearestZone(sector: RingSector): StorageZone
+        +placeBuilding(b: Building, s: RingSector): void
+        +registerZone(z: StorageZone, s: RingSector, b: Building): void
     }
+
+    class RingSector {
+        -ringIndex: int
+        -sectorIndex: int
+        -startAngleDeg: double
+        -zone: StorageZone
+        -building: Building
+        +isEmpty(): boolean
+        +getMidAngleDeg(): double
+        +angularDistanceTo(o: RingSector): double
+    }
+
+    enum BuildingType {
+        COOLER_STATION
+        WORKSHOP
+        STORAGE_EXPANSION_COLD
+        STORAGE_EXPANSION_FREEZER
+        +getCost(): double
+        +getCreatedZoneId(): ZoneId
+    }
+
+    interface BuildContext {
+        +getMap(): WarehouseMap
+        +addTechnician(): void
+    }
+
+    abstract class Building {
+        -type: BuildingType
+        -sector: RingSector
+        +{abstract} onConstructed(ctx: BuildContext): void
+    }
+
+    class CoolerStation
+    class Workshop
+    class StorageExpansion
+
+    MapObject <|-- Building
+    Building <|-- CoolerStation
+    Building <|-- Workshop
+    Building <|-- StorageExpansion
+    Building --> BuildingType
+    Building ..> BuildContext
+    WarehouseMap *-- RingSector
+    WarehouseMap o-- Building
+    RingSector --> StorageZone
+    RingSector --> Building
 
     class WarehouseEvent {
         -id: String
@@ -344,6 +396,13 @@ package "pl.chlodnia.simulation" {
         +advanceSimulation(deltaSeconds: double): void
         +resolveTaskManually(task: MaintenanceTask): boolean
         +signDirective(id: String): boolean
+        +constructBuilding(s: RingSector, t: BuildingType): Building
+        -computeDailyRevenue(): double
+    }
+
+    class ConstructionManager {
+        +checkCanBuild(s: RingSector, t: BuildingType): String
+        +build(s: RingSector, t: BuildingType, ctx): Building
     }
 
     SimulationEngine --> GameModeStrategy
@@ -352,6 +411,7 @@ package "pl.chlodnia.simulation" {
     SimulationEngine --> CrewManager
     SimulationEngine --> DirectiveBook
     SimulationEngine --> TrustAndCrisisModel
+    SimulationEngine --> ConstructionManager
     SimulationEngine o-- SimulationListener
     CrewManager o-- MaintenanceTask
     DirectiveBook o-- Directive
@@ -368,31 +428,97 @@ package "pl.chlodnia.service" {
 }
 
 package "pl.chlodnia.view" {
+    class MainMenu
     class GameView
-    class GameTopBar
-    class GameBottomBar
-    class WarehouseCanvas
-    class WarehouseRenderer
-    class ParticleSystem
-    class ObjectInfoPanel
-    class TaskMiniGameDialog
-    class DirectiveBookDialog
     class NotificationToastPanel
     class EventHistoryDialog
-
-    GameView ..|> SimulationListener
-    GameView --> SimulationEngine
-    GameView --> GameTopBar
-    GameView --> GameBottomBar
-    GameView --> WarehouseCanvas
-    GameView --> ObjectInfoPanel
-    GameView --> TaskMiniGameDialog
-    GameView --> DirectiveBookDialog
-    GameView --> NotificationToastPanel
-    GameView --> EventHistoryDialog
-    WarehouseCanvas --> WarehouseRenderer
-    WarehouseRenderer --> ParticleSystem
 }
+
+package "pl.chlodnia.view.world" {
+    class WorldScene
+    class CameraRig
+    class ParticleSystem
+    abstract class SectorView {
+        +setSelected(b: boolean): void
+        +{abstract} update(f: FrameInfo): void
+    }
+    class ZoneView
+    class BuildingView
+    class EmptySectorView
+    class CoreView
+    class TechnicianView
+    class TaskMarkerView
+
+    SectorView <|-- ZoneView
+    SectorView <|-- BuildingView
+    SectorView <|-- EmptySectorView
+    WorldScene --> CameraRig
+    WorldScene --> ParticleSystem
+    WorldScene o-- SectorView
+    WorldScene --> CoreView
+    WorldScene o-- TechnicianView
+    WorldScene o-- TaskMarkerView
+}
+
+package "pl.chlodnia.view.hud" {
+    interface HudActions
+    class TopHud
+    class CorePanel
+    class InspectorPanel
+    class TaskBar
+    class ThermometerWidget
+    class ForecastStrip
+    class DirectiveBookDialog
+    class TutorialOverlay
+    class EndGameScreen
+    TopHud --> ThermometerWidget
+    TopHud --> ForecastStrip
+    InspectorPanel --> HudActions
+    TaskBar --> HudActions
+}
+
+package "pl.chlodnia.view.minigame" {
+    abstract class MiniGame {
+        +start(): void
+        #succeed(): void
+        +{abstract} getInstructions(): String
+        #{abstract} build(): void
+        #tick(dt: double): void
+    }
+    class WindowSealGame
+    class DefrostGame
+    class PipePressureGame
+    class SensorCalibrationGame
+    class AirlockSealGame
+    class PharmaAuditGame
+    class MiniGameFactory {
+        +{static} create(t: MaintenanceTask): MiniGame
+    }
+    class MiniGameDialog
+    MiniGame <|-- WindowSealGame
+    MiniGame <|-- DefrostGame
+    MiniGame <|-- PipePressureGame
+    MiniGame <|-- SensorCalibrationGame
+    MiniGame <|-- AirlockSealGame
+    MiniGame <|-- PharmaAuditGame
+    MiniGameFactory ..> MiniGame
+    MiniGameDialog --> MiniGame
+    MiniGame --> MaintenanceTask
+}
+
+GameView ..|> HudActions
+GameView --> SimulationEngine
+GameView --> WorldScene
+GameView --> TopHud
+GameView --> CorePanel
+GameView --> InspectorPanel
+GameView --> TaskBar
+GameView --> MiniGameDialog
+GameView --> DirectiveBookDialog
+GameView --> NotificationToastPanel
+GameView --> EventHistoryDialog
+GameView ..> SimulationListener
+WorldScene --> SimulationEngine
 
 SimulationEngine --> EventHistoryService
 SimulationEngine --> WarehouseMap

@@ -2,6 +2,7 @@ package pl.chlodnia.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Główny model mapy 2D magazynu.
@@ -12,9 +13,15 @@ public class WarehouseMap {
     public static final int MAP_HEIGHT = 22;
 
     private final Tile[][] tiles = new Tile[MAP_WIDTH][MAP_HEIGHT];
-    private final List<StorageZone> zones = new ArrayList<>();
-    private final List<MapObject> mapObjects = new ArrayList<>();
+    /** Liczba sektorów w pierścieniach I, II i III (siatka budowy). */
+    public static final int[] SECTORS_PER_RING = {4, 6, 8};
+
+    // Listy współbieżne: silnik (wątek symulacji) dopisuje strefy/budynki, a widok 3D czyta je co klatkę
+    private final List<StorageZone> zones = new CopyOnWriteArrayList<>();
+    private final List<MapObject> mapObjects = new CopyOnWriteArrayList<>();
     private final List<RingLayer> rings = new ArrayList<>();
+    private final List<RingSector> sectors = new ArrayList<>();
+    private final List<Building> buildings = new CopyOnWriteArrayList<>();
     private final FrostCore frostCore = new FrostCore("CORE_01", "Rdzeń FrostNet", 17, 10);
 
     public WarehouseMap() {
@@ -22,7 +29,25 @@ public class WarehouseMap {
         createZones();
         createWallsAndDoors();
         createEquipmentAndCargo();
+        createLoadingDock();
         createRingsAndWindows();
+    }
+
+    /** Rampa załadunkowa — strefa zewnętrznego pierścienia (bez reprezentacji na starej siatce 2D). */
+    private void createLoadingDock() {
+        StorageZone dock = new StorageZone(ZoneId.LOADING_DOCK, "RAMPA ZAŁADUNKOWA", 10.0, 10.0, 6.0, 14.0,
+                0, 0, 0, 0, 10, 75.0);
+        dock.getCoolingUnits().add(new CoolingUnit("COOL_06", "Kurtyna chłodnicza Dock-Air", 0, 0, ZoneId.LOADING_DOCK, 10.0, 12.0));
+        dock.getSensors().add(new TemperatureSensor("SENS_06", "Czujnik Temp T-106", 0, 0, ZoneId.LOADING_DOCK, 10.0));
+        dock.getDoors().add(new Door("DOOR_06", "Brama Rampy", 0, 0, true, ZoneId.LOADING_DOCK, "Plac manewrowy"));
+        dock.getProducts().add(new Product("PROD_14", "Jabłka w skrzyniach", ProductCategory.FOOD_FRESH, "LOT-APL-06",
+                2000, "kg", "2026-12-01", "2027-02-01", 2.0, 14.0));
+        dock.getProducts().add(new Product("PROD_15", "Ziemniaki workowane", ProductCategory.FOOD_FRESH, "LOT-POT-31",
+                3000, "kg", "2026-12-01", "2027-03-01", 4.0, 14.0));
+        for (CoolingUnit u : dock.getCoolingUnits()) mapObjects.add(u);
+        for (TemperatureSensor sn : dock.getSensors()) mapObjects.add(sn);
+        for (Door d : dock.getDoors()) mapObjects.add(d);
+        zones.add(dock);
     }
 
     /**
@@ -40,10 +65,25 @@ public class WarehouseMap {
         ring2.addSector(getZoneById(ZoneId.DEEP_FREEZE));
         ring2.addSector(getZoneById(ZoneId.FOOD_COLD));
         ring3.addSector(getZoneById(ZoneId.DRY_STORAGE));
+        ring3.addSector(getZoneById(ZoneId.LOADING_DOCK));
 
         rings.add(ring1);
         rings.add(ring2);
         rings.add(ring3);
+
+        // Siatka sektorów: sektor 0 zaczyna się na "północy" (-90°)
+        for (int r = 0; r < SECTORS_PER_RING.length; r++) {
+            int n = SECTORS_PER_RING[r];
+            for (int i = 0; i < n; i++) {
+                sectors.add(new RingSector(r + 1, i, n, -90.0 + i * 360.0 / n));
+            }
+        }
+        getSector(1, 0).assignZone(getZoneById(ZoneId.FREEZER));
+        getSector(1, 2).assignZone(getZoneById(ZoneId.PHARMA_COLD));
+        getSector(2, 1).assignZone(getZoneById(ZoneId.DEEP_FREEZE));
+        getSector(2, 4).assignZone(getZoneById(ZoneId.FOOD_COLD));
+        getSector(3, 2).assignZone(getZoneById(ZoneId.DRY_STORAGE));
+        getSector(3, 6).assignZone(getZoneById(ZoneId.LOADING_DOCK));
 
         int n = 1;
         for (StorageZone zone : zones) {
@@ -345,6 +385,66 @@ public class WarehouseMap {
         return null;
     }
 
+    public RingSector getSector(int ringIndex, int sectorIndex) {
+        for (RingSector s : sectors) {
+            if (s.getRingIndex() == ringIndex && s.getSectorIndex() == sectorIndex) return s;
+        }
+        return null;
+    }
+
+    public RingSector getSectorOfZone(ZoneId id) {
+        for (RingSector s : sectors) {
+            if (s.getZone() != null && s.getZone().getId() == id) return s;
+        }
+        return null;
+    }
+
+    public RingLayer getRing(int ringIndex) {
+        for (RingLayer r : rings) {
+            if (r.getRingIndex() == ringIndex) return r;
+        }
+        return null;
+    }
+
+    /** Najbliższa strefa magazynowa: najpierw w tym samym pierścieniu, potem w dowolnym. */
+    public StorageZone findNearestZone(RingSector from) {
+        StorageZone best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (RingSector s : sectors) {
+            if (s.getZone() == null || s == from) continue;
+            double score = s.angularDistanceTo(from) + (s.getRingIndex() == from.getRingIndex() ? 0.0 : 1000.0);
+            if (score < bestScore) {
+                bestScore = score;
+                best = s.getZone();
+            }
+        }
+        return best;
+    }
+
+    /** Umieszcza budynek w wolnym sektorze. */
+    public void placeBuilding(Building building) {
+        building.getSector().placeBuilding(building);
+        buildings.add(building);
+        mapObjects.add(building);
+    }
+
+    /** Rejestruje nową strefę utworzoną przez budynek rozbudowy. */
+    public void registerZone(StorageZone zone, RingSector sector, Building owner) {
+        if (getZoneById(zone.getId()) != null) {
+            throw new IllegalStateException("Strefa " + zone.getId() + " już istnieje");
+        }
+        sector.attachExpansionZone(zone);
+        getRing(sector.getRingIndex()).addSector(zone);
+        String winId = "WIN_" + owner.getId();
+        zone.getWindows().add(new TechnicalWindow(winId, "Okno techniczne " + winId, 0, 0, zone.getId()));
+        for (CoolingUnit u : zone.getCoolingUnits()) mapObjects.add(u);
+        for (TemperatureSensor sn : zone.getSensors()) mapObjects.add(sn);
+        for (Door d : zone.getDoors()) mapObjects.add(d);
+        zones.add(zone);
+    }
+
+    public List<RingSector> getSectors() { return sectors; }
+    public List<Building> getBuildings() { return buildings; }
     public FrostCore getFrostCore() { return frostCore; }
     public List<RingLayer> getRings() { return rings; }
     public List<StorageZone> getZones() { return zones; }

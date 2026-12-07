@@ -1,0 +1,80 @@
+/* FROSTNET — HUD w stylu industrialnym: ciemne żelazo, mosiądz, lodowy błękit */
+.root {
+    -fx-font-family: 'Segoe UI', 'Arial', sans-serif;
+    -fx-font-size: 12px;
+}
+.fn-panel {
+    -fx-background-color: linear-gradient(to bottom, rgba(30,35,41,0.94), rgba(17,20,24,0.94));
+    -fx-border-color: #8c6a3a #5a4426 #5a4426 #8c6a3a;
+    -fx-border-width: 2;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-padding: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 12, 0.2, 0, 3);
+}
+.fn-title {
+    -fx-font-family: 'Georgia', 'Times New Roman', serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #e8c27a;
+}
+.fn-big {
+    -fx-font-family: 'Georgia', serif;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f3e6c8;
+}
+.fn-label { -fx-text-fill: #d6dde3; }
+.fn-muted { -fx-text-fill: #8f9ba6; -fx-font-size: 11px; }
+.fn-value { -fx-text-fill: #f3e6c8; -fx-font-weight: bold; }
+.fn-good { -fx-text-fill: #7bed9f; }
+.fn-warn { -fx-text-fill: #ffb830; }
+.fn-bad { -fx-text-fill: #ff5e57; -fx-font-weight: bold; }
+.fn-sep { -fx-background-color: #5a4426; -fx-pref-height: 1; -fx-max-height: 1; }
+
+.fn-btn {
+    -fx-background-color: linear-gradient(to bottom, #4a3a24, #2e2416);
+    -fx-text-fill: #f3e6c8;
+    -fx-border-color: #b57c2e;
+    -fx-border-width: 1;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
+    -fx-padding: 5 10;
+    -fx-cursor: hand;
+    -fx-font-weight: bold;
+}
+.fn-btn:hover { -fx-background-color: linear-gradient(to bottom, #6a5230, #3e301c); }
+.fn-btn:pressed { -fx-background-color: #2a2014; }
+.fn-btn:disabled { -fx-opacity: 0.45; }
+.fn-btn-active {
+    -fx-background-color: linear-gradient(to bottom, #e0a84a, #a8742a);
+    -fx-text-fill: #1a1208;
+}
+.fn-btn-ice {
+    -fx-background-color: linear-gradient(to bottom, #2b5d73, #1a3a4a);
+    -fx-border-color: #7fe9ff;
+}
+.fn-btn-ice:hover { -fx-background-color: linear-gradient(to bottom, #367891, #21485a); }
+.fn-btn-danger {
+    -fx-background-color: linear-gradient(to bottom, #7a2a1e, #4a1810);
+    -fx-border-color: #ff7a4a;
+}
+.fn-card {
+    -fx-background-color: rgba(10,12,15,0.55);
+    -fx-border-color: #3d3326;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-padding: 6;
+}
+.fn-card-today { -fx-border-color: #e8c27a; -fx-border-width: 2; }
+.progress-bar > .track { -fx-background-color: #0d1014; -fx-background-radius: 2; }
+.progress-bar > .bar { -fx-background-insets: 1; -fx-background-radius: 2; -fx-padding: 4; }
+.fn-bar-trust > .bar { -fx-background-color: linear-gradient(to right, #3aa0c8, #7fe9ff); }
+.fn-bar-crisis > .bar { -fx-background-color: linear-gradient(to right, #b5541e, #ff3b2f); }
+.fn-bar-stress > .bar { -fx-background-color: linear-gradient(to right, #7fe9ff, #ffd27a, #ff3b2f); }
+.fn-bar-refr > .bar { -fx-background-color: linear-gradient(to right, #2f80ed, #7fe9ff); }
+.fn-bar-task > .bar { -fx-background-color: #4cd137; }
+.scroll-pane, .scroll-pane > .viewport { -fx-background-color: transparent; }
+.scroll-pane .scroll-bar { -fx-opacity: 0.6; }
+.check-box { -fx-text-fill: #d6dde3; }
+.tooltip { -fx-font-size: 12px; }

@@ -13,7 +13,7 @@ public class RingLayer {
     private final int ringIndex;
     private final String name;
     private final double insulationFactor; // 0.0 (brak izolacji) – 1.0 (idealna)
-    private final List<StorageZone> sectors = new ArrayList<>();
+    private final List<StorageZone> sectors = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     public RingLayer(int ringIndex, String name, double insulationFactor) {
         if (insulationFactor < 0.0 || insulationFactor >= 1.0) {

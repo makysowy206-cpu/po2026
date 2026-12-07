@@ -4,6 +4,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import pl.chlodnia.simulation.GameModeStrategy;
 import pl.chlodnia.view.GameView;
 import pl.chlodnia.view.MainMenu;
 
@@ -25,7 +26,7 @@ public class Main extends Application {
     public void start(Stage stage) {
         this.primaryStage = stage;
 
-        stage.setTitle("KRIO-SYS // System Zarządzania Chłodnią Magazynową [Indie Sim 2D]");
+        stage.setTitle("FROSTNET // Chłodnia Pierścieniowa");
         stage.setMinWidth(1024);
         stage.setMinHeight(640);
         stage.setWidth(1280);
@@ -34,9 +35,11 @@ public class Main extends Application {
         this.mainMenu = new MainMenu(this);
         this.mainScene = new Scene(mainMenu, 1280, 768);
 
-        URL cssResource = getClass().getResource("/css/game.css");
-        if (cssResource != null) {
-            mainScene.getStylesheets().add(cssResource.toExternalForm());
+        for (String css : new String[]{"/css/game.css", "/css/frostnet.css"}) {
+            URL cssResource = getClass().getResource(css);
+            if (cssResource != null) {
+                mainScene.getStylesheets().add(cssResource.toExternalForm());
+            }
         }
 
         stage.setScene(mainScene);
@@ -52,21 +55,20 @@ public class Main extends Application {
             gameView.cleanup();
             gameView = null;
         }
-        if (mainMenu == null) {
-            mainMenu = new MainMenu(this);
-        }
+        mainMenu = new MainMenu(this);
         mainScene.setRoot(mainMenu);
     }
 
     /**
-     * Uruchamia główny ekran gry / symulacji chłodni.
+     * Uruchamia rozgrywkę w wybranym trybie (Strategia) — opcjonalnie z samouczkiem.
      */
-    public void startGame() {
+    public void startGame(GameModeStrategy mode, boolean showTutorial) {
         if (gameView != null) {
             gameView.cleanup();
         }
-        this.gameView = new GameView(this);
+        this.gameView = new GameView(this, mode, showTutorial);
         mainScene.setRoot(gameView);
+        gameView.requestFocus();
     }
 
     /**

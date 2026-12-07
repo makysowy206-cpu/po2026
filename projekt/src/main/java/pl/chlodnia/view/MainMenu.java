@@ -1,256 +1,128 @@
 package pl.chlodnia.view;
 
-import javafx.animation.AnimationTimer;
+import javafx.animation.Animation;
+import javafx.animation.RotateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.Slider;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
+import javafx.util.Duration;
 import pl.chlodnia.Main;
+import pl.chlodnia.simulation.EndlessMode;
+import pl.chlodnia.simulation.GameModeStrategy;
+import pl.chlodnia.simulation.SevenDaysScenarioMode;
+import pl.chlodnia.view.hud.Ui;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Random;
+import java.io.InputStream;
+import java.util.function.Supplier;
 
 /**
- * Menu Główne aplikacji stylizowane na niezależną grę indie 2D / pixel-art.
- * Zawiera animowane tło cząsteczkowe (kriogeniczny mróz), efekty świetlne,
- * interaktywne przyciski menu oraz okno modalne ustawień.
+ * Menu główne: powoli obracający się rzut chłodni pierścieniowej w tle, wybór trybu gry i samouczka.
  */
 public class MainMenu extends StackPane {
 
     private final Main app;
-    private final Canvas backgroundCanvas;
-    private AnimationTimer backgroundAnimation;
-    private final List<CryoParticle> particles = new ArrayList<>();
-    private final Random random = new Random();
-
-    // Okno modalne ustawień
-    private VBox settingsModal;
+    private final CheckBox tutorial = new CheckBox("Pokaż samouczek na starcie");
+    private Supplier<GameModeStrategy> selectedMode = SevenDaysScenarioMode::new;
+    private VBox sevenCard, endlessCard;
+    private RotateTransition spin;
 
     public MainMenu(Main app) {
         this.app = app;
-        this.backgroundCanvas = new Canvas(1280, 768);
-
-        initializeBackground();
-        initializeUI();
-        startAnimation();
+        setStyle("-fx-background-color: #05070a;");
+        buildBackground();
+        buildForeground();
     }
 
-    private void initializeBackground() {
-        // Dopasowanie rozmiaru canvasu do kontenera
-        backgroundCanvas.widthProperty().bind(widthProperty());
-        backgroundCanvas.heightProperty().bind(heightProperty());
-
-        // Inicjalizacja cząsteczek mrozu
-        for (int i = 0; i < 120; i++) {
-            particles.add(new CryoParticle(
-                    random.nextDouble() * 1280,
-                    random.nextDouble() * 768,
-                    0.5 + random.nextDouble() * 2.0,
-                    1 + random.nextInt(3),
-                    0.2 + random.nextDouble() * 0.7
-            ));
+    private void buildBackground() {
+        InputStream in = getClass().getResourceAsStream("/textures/frostnet_floor.jpg");
+        if (in != null) {
+            ImageView floor = new ImageView(new Image(in));
+            floor.setPreserveRatio(true);
+            floor.fitHeightProperty().bind(heightProperty().multiply(1.35));
+            floor.setOpacity(0.55);
+            spin = new RotateTransition(Duration.seconds(240), floor);
+            spin.setByAngle(360);
+            spin.setCycleCount(Animation.INDEFINITE);
+            spin.setInterpolator(javafx.animation.Interpolator.LINEAR);
+            spin.play();
+            getChildren().add(floor);
         }
-
-        getChildren().add(backgroundCanvas);
+        Region shade = new Region();
+        shade.setStyle("-fx-background-color: radial-gradient(center 50% 50%, radius 75%, rgba(5,7,10,0.35), rgba(5,7,10,0.96));");
+        getChildren().add(shade);
     }
 
-    private void initializeUI() {
-        VBox menuContainer = new VBox(25);
-        menuContainer.setAlignment(Pos.CENTER);
-        menuContainer.setMaxWidth(600);
-        menuContainer.setPadding(new Insets(30));
-        menuContainer.setStyle("-fx-background-color: rgba(11, 16, 23, 0.85); -fx-border-color: #00f0ff; -fx-border-width: 2px; -fx-effect: dropshadow(three-pass-box, rgba(0,240,255,0.35), 25, 0, 0, 0);");
+    private void buildForeground() {
+        Label title = new Label("FROSTNET");
+        title.setStyle("-fx-font-size: 72px; -fx-font-weight: bold; -fx-text-fill: #e8f6ff; -fx-font-family: 'Segoe UI Black';"
+                + " -fx-effect: dropshadow(gaussian, #ff9f43, 24, 0.25, 0, 0);");
+        Label subtitle = Ui.label("CHŁODNIA PIERŚCIENIOWA • FALA UPAŁÓW", "fn-muted");
+        subtitle.setStyle("-fx-font-size: 15px; -fx-letter-spacing: 4;");
+        Label quote = Ui.label("„Rdzeń musi pracować. Towar nie może się zepsuć. Ludzie muszą wierzyć, że to się uda.”", "fn-label");
+        quote.setStyle("-fx-font-style: italic; -fx-opacity: 0.8;");
 
-        // Tytuł gry
-        Label titleLabel = new Label("KRIO-SYS");
-        titleLabel.getStyleClass().add("game-title");
+        sevenCard = modeCard(new SevenDaysScenarioMode(), "☀ 7 DNI", SevenDaysScenarioMode::new);
+        endlessCard = modeCard(new EndlessMode(), "∞ ENDLESS", () -> new EndlessMode(System.nanoTime()));
+        HBox modes = new HBox(18, sevenCard, endlessCard);
+        modes.setAlignment(Pos.CENTER);
+        markSelected(sevenCard);
 
-        Label subtitleLabel = new Label("SYSTEM ZARZĄDZANIA CHŁODNIĄ MAGAZYNOWĄ");
-        subtitleLabel.getStyleClass().add("game-subtitle");
+        tutorial.setSelected(true);
+        tutorial.setStyle("-fx-text-fill: #d6dde3; -fx-font-size: 14px;");
 
-        Label tagLabel = new Label("• SIMULATION & COLD CHAIN MANAGEMENT •");
-        tagLabel.setStyle("-fx-text-fill: #00e5a3; -fx-font-size: 11px; -fx-font-weight: bold; -fx-letter-spacing: 2px;");
-
-        VBox headerBox = new VBox(6, titleLabel, subtitleLabel, tagLabel);
-        headerBox.setAlignment(Pos.CENTER);
-
-        // Kontener przycisków
-        VBox buttonsBox = new VBox(15);
-        buttonsBox.setAlignment(Pos.CENTER);
-        buttonsBox.setPadding(new Insets(20, 0, 10, 0));
-
-        Button newGameBtn = createMenuButton("▶  NOWA GRA");
-        newGameBtn.setOnAction(e -> {
-            stopAnimation();
-            app.startGame();
+        var start = Ui.button("▶  ROZPOCZNIJ ZMIANĘ", () -> {
+            if (spin != null) spin.stop();
+            app.startGame(selectedMode.get(), tutorial.isSelected());
         });
+        start.getStyleClass().add("fn-btn-active");
+        start.setStyle("-fx-font-size: 18px; -fx-padding: 12 40;");
+        var exit = Ui.button("Wyjdź", app::quit);
+        exit.getStyleClass().add("fn-btn-danger");
 
-        Button continueBtn = createMenuButton("⌛  KONTYNUUJ");
-        continueBtn.setOnAction(e -> {
-            stopAnimation();
-            app.startGame();
+        Label hint = Ui.label("Mysz: PPM obrót • kółko zoom • ŚPM przesuw | Spacja pauza • 1–4 prędkość • H mapa ciepła • B Księga", "fn-muted");
+
+        VBox center = new VBox(14, title, subtitle, quote, spacer(18), modes, tutorial, spacer(6), start, exit, spacer(18), hint);
+        center.setAlignment(Pos.CENTER);
+        center.setPadding(new Insets(30));
+        getChildren().add(center);
+    }
+
+    private VBox modeCard(GameModeStrategy mode, String header, Supplier<GameModeStrategy> factory) {
+        Label h = Ui.label(header, "fn-title");
+        h.setStyle("-fx-font-size: 22px;");
+        Label name = Ui.label(mode.getModeName(), "fn-value");
+        Label desc = Ui.label(mode.getDescription(), "fn-muted");
+        desc.setWrapText(true);
+        VBox card = new VBox(8, h, name, desc);
+        card.getStyleClass().add("fn-card");
+        card.setPadding(new Insets(16));
+        card.setPrefSize(280, 140);
+        card.setMaxSize(280, 140);
+        card.setStyle("-fx-cursor: hand;");
+        card.setOnMouseClicked(e -> {
+            selectedMode = factory;
+            markSelected(card);
         });
-
-        Button settingsBtn = createMenuButton("⚙  USTAWIENIA");
-        settingsBtn.setOnAction(e -> toggleSettingsModal(true));
-
-        Button exitBtn = createMenuButton("✖  WYJŚCIE");
-        exitBtn.getStyleClass().add("pixel-btn-danger");
-        exitBtn.setOnAction(e -> app.quit());
-
-        buttonsBox.getChildren().addAll(newGameBtn, continueBtn, settingsBtn, exitBtn);
-
-        // Stopka informacyjna
-        Label footerLabel = new Label("Projekt Semestralny: Programowanie Obiektowe 2026\nWersja: v1.0.0-indie [JavaFX 21]");
-        footerLabel.setStyle("-fx-text-fill: #4b6584; -fx-font-size: 11px; -fx-text-alignment: center;");
-
-        menuContainer.getChildren().addAll(headerBox, buttonsBox, footerLabel);
-        getChildren().add(menuContainer);
-
-        // Przygotowanie ukrytego modalu ustawień
-        buildSettingsModal();
+        return card;
     }
 
-    private Button createMenuButton(String text) {
-        Button btn = new Button(text);
-        btn.getStyleClass().add("pixel-btn");
-        btn.setPrefWidth(320);
-        btn.setPrefHeight(45);
-        return btn;
-    }
-
-    private void buildSettingsModal() {
-        settingsModal = new VBox(20);
-        settingsModal.setAlignment(Pos.CENTER);
-        settingsModal.setMaxWidth(500);
-        settingsModal.setMaxHeight(400);
-        settingsModal.getStyleClass().add("retro-pane");
-        settingsModal.setVisible(false);
-
-        Label modalTitle = new Label("⚙  USTAWIENIA SYMULATORA");
-        modalTitle.getStyleClass().add("retro-panel-header");
-
-        CheckBox particlesCheck = new CheckBox("Efekty cząsteczkowe mrozu (Pixel Cryo)");
-        particlesCheck.setSelected(true);
-        particlesCheck.setStyle("-fx-text-fill: #e0f2fe;");
-
-        CheckBox soundsCheck = new CheckBox("Dźwięki alarmów i agregatów chłodniczych");
-        soundsCheck.setSelected(true);
-        soundsCheck.setStyle("-fx-text-fill: #e0f2fe;");
-
-        Label speedLabel = new Label("Domyślna prędkość upływu czasu symulacji:");
-        speedLabel.setStyle("-fx-text-fill: #7fe8ff; -fx-font-size: 12px;");
-
-        Slider speedSlider = new Slider(1, 5, 1);
-        speedSlider.setShowTickLabels(true);
-        speedSlider.setShowTickMarks(true);
-        speedSlider.setMajorTickUnit(1);
-        speedSlider.setMinorTickCount(0);
-        speedSlider.setSnapToTicks(true);
-
-        HBox buttonBar = new HBox(15);
-        buttonBar.setAlignment(Pos.CENTER);
-
-        Button saveCloseBtn = new Button("ZAPISZ I ZAMKNIJ");
-        saveCloseBtn.getStyleClass().add("pixel-btn");
-        saveCloseBtn.setOnAction(e -> toggleSettingsModal(false));
-
-        buttonBar.getChildren().add(saveCloseBtn);
-
-        settingsModal.getChildren().addAll(
-                modalTitle,
-                particlesCheck,
-                soundsCheck,
-                speedLabel,
-                speedSlider,
-                buttonBar
-        );
-
-        getChildren().add(settingsModal);
-    }
-
-    private void toggleSettingsModal(boolean show) {
-        settingsModal.setVisible(show);
-        if (show) {
-            settingsModal.toFront();
+    private void markSelected(VBox card) {
+        for (VBox c : new VBox[]{sevenCard, endlessCard}) {
+            if (c != null) c.getStyleClass().remove("fn-card-today");
         }
+        card.getStyleClass().add("fn-card-today");
     }
 
-    private void startAnimation() {
-        backgroundAnimation = new AnimationTimer() {
-            @Override
-            public void handle(long now) {
-                renderBackground();
-            }
-        };
-        backgroundAnimation.start();
-    }
-
-    public void stopAnimation() {
-        if (backgroundAnimation != null) {
-            backgroundAnimation.stop();
-        }
-    }
-
-    private void renderBackground() {
-        GraphicsContext gc = backgroundCanvas.getGraphicsContext2D();
-        double w = backgroundCanvas.getWidth();
-        double h = backgroundCanvas.getHeight();
-
-        // Ciemne tło
-        gc.setFill(Color.web("#0b1017"));
-        gc.fillRect(0, 0, w, h);
-
-        // Siatka retro (delikatne linie chłodni)
-        gc.setStroke(Color.web("#00f0ff", 0.04));
-        gc.setLineWidth(1.0);
-        double gridSize = 40.0;
-        for (double x = 0; x < w; x += gridSize) {
-            gc.strokeLine(x, 0, x, h);
-        }
-        for (double y = 0; y < h; y += gridSize) {
-            gc.strokeLine(0, y, w, y);
-        }
-
-        // Rysowanie i ruch cząsteczek mrozu
-        for (CryoParticle p : particles) {
-            gc.setFill(Color.web("#7fe8ff", p.opacity));
-            gc.fillRect(p.x, p.y, p.size, p.size);
-
-            p.y += p.speed;
-            p.x += Math.sin(p.y * 0.05) * 0.4;
-
-            if (p.y > h) {
-                p.y = -5;
-                p.x = random.nextDouble() * w;
-            }
-        }
-    }
-
-    /**
-     * Wewnętrzna klasa reprezentująca pojedynczą cząsteczkę mrozu/śniegu.
-     */
-    private static class CryoParticle {
-        double x, y;
-        double speed;
-        double size;
-        double opacity;
-
-        CryoParticle(double x, double y, double speed, double size, double opacity) {
-            this.x = x;
-            this.y = y;
-            this.speed = speed;
-            this.size = size;
-            this.opacity = opacity;
-        }
+    private static Region spacer(double h) {
+        Region r = new Region();
+        r.setMinHeight(h);
+        return r;
     }
 }

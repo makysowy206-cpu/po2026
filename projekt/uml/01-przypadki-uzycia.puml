@@ -62,6 +62,7 @@ Player --> UC_ManualTask
 Player --> UC_AssignCrew
 Player --> UC_Directive
 Player --> UC_Alarms
+Player --> UC_Build
 
 ' Relacje Załogi
 Crew --> UC_AssignCrew
@@ -70,6 +71,7 @@ Crew --> UC_AssignCrew
 Engine --> UC_PhysicsTick
 Engine --> UC_QualityTrust
 Engine --> UC_Alarms
+Engine --> UC_Revenue
 
 ' Zależności między przypadkami użycia
 UC_Heatmap ..> UC_Map : <<extend>>
@@ -84,4 +86,7 @@ UC_PhysicsTick ..> UC_Alarms : <<include>>
 UC_QualityTrust ..> UC_Alarms : <<extend>>
 UC_Directive ..> UC_QualityTrust : <<include>>
 
+UC_Build <.. UC_BuildCooler : <<extend>>
+UC_Build <.. UC_BuildWorkshop : <<extend>>
+UC_Build <.. UC_BuildStorage : <<extend>>
 @enduml

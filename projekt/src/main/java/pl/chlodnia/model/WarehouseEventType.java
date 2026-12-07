@@ -25,7 +25,9 @@ public enum WarehouseEventType {
     PIPE_LEAK_REFRIGERANT("Wyciek czynnika chłodniczego z rurociągu", true),
     WINDOW_UNSEALED("Rozszczelnienie okna technicznego", true),
     SENSOR_CALIBRATION_DRIFT("Dryf kalibracji czujnika", true),
-    DIRECTIVE_SIGNED("Podpisanie dyrektywy", false);
+    DIRECTIVE_SIGNED("Podpisanie dyrektywy", false),
+    BUILDING_CONSTRUCTED("Ukończenie budowy", false),
+    DAILY_REPORT("Raport dzienny i przychód z kontraktów", false);
 
     private final String description;
     private final boolean requiresAttention;

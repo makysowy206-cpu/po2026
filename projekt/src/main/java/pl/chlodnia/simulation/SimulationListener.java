@@ -25,4 +25,10 @@ public interface SimulationListener {
 
     /** Koniec rozgrywki: zwycięstwo scenariusza lub porażka (Zaufanie 0 / Kryzys 100). */
     default void onGameOver(boolean victory, String message) {}
+
+    /** Początek nowego dnia wraz z przychodem z kontraktów. */
+    default void onNewDay(int day, double revenue) {}
+
+    /** Ukończono budowę w sektorze pierścienia. */
+    default void onBuildingConstructed(pl.chlodnia.model.Building building) {}
 }
