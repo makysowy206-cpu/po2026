@@ -68,6 +68,7 @@ public class AirlockSealGame extends MiniGame {
         } else {
             for (Button b : levers) b.getStyleClass().remove("fn-btn-ice");
             status.setText("Zła kolejność — od nowa.");
+            miss();
             playSequence();
         }
     }

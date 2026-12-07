@@ -39,7 +39,8 @@ public class TaskBar extends HBox {
                 Ui.button("📜 Księga Dyrektyw [B]", actions::openDirectiveBook),
                 Ui.button("📋 Historia zdarzeń", actions::openHistory),
                 Ui.button("🌡 Mapa ciepła [H]", actions::toggleHeatmap),
-                Ui.button("❓ Samouczek", actions::openTutorial));
+                Ui.button("❓ Samouczek", actions::openTutorial),
+                soundButton(actions));
         tools.getStyleClass().add("fn-panel");
         tools.getChildren().forEach(n -> ((javafx.scene.control.Button) n).setMaxWidth(Double.MAX_VALUE));
 
@@ -52,6 +53,12 @@ public class TaskBar extends HBox {
         HBox.setHgrow(taskPanel, javafx.scene.layout.Priority.ALWAYS);
         taskPanel.setMaxHeight(USE_PREF_SIZE);
         getChildren().addAll(tools, taskPanel);
+    }
+
+    private static javafx.scene.control.Button soundButton(HudActions actions) {
+        javafx.scene.control.Button b = Ui.button("🔊 Dźwięk [M]", () -> {});
+        b.setOnAction(e -> b.setText(actions.toggleSound() ? "🔇 Dźwięk [M]" : "🔊 Dźwięk [M]"));
+        return b;
     }
 
     public void setHoverText(String text) {

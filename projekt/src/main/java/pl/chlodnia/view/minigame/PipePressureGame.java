@@ -13,7 +13,7 @@ import pl.chlodnia.view.hud.Ui;
 /** Rurociąg: wskazówka manometru się waha — zamknij zawór 3 razy, gdy jest w zielonym polu. */
 public class PipePressureGame extends MiniGame {
 
-    private static final double CX = 260, CY = 170, R = 110;
+    private static final double CX = 260, CY = 170, R = 110, GREEN_WIDTH = 30;
     private final Rotate needleRot = new Rotate(-80, CX, CY);
     private double t, angle;
     private int hits;
@@ -31,8 +31,8 @@ public class PipePressureGame extends MiniGame {
         dial.setFill(Color.web("#1c232b"));
         dial.setStroke(Color.web("#b57c2e"));
         dial.setStrokeWidth(4);
-        greenStart = 60 + Math.random() * 60;
-        Arc green = new Arc(CX, CY, R - 8, R - 8, 180 - greenStart - 18, 18);
+        greenStart = 40 + Math.random() * (100 - GREEN_WIDTH);
+        Arc green = new Arc(CX, CY, R - 8, R - 8, 180 - greenStart - GREEN_WIDTH, GREEN_WIDTH);
         green.setType(ArcType.ROUND);
         green.setFill(Color.web("#4cd137", 0.55));
         Line needle = new Line(CX, CY, CX, CY - R + 14);
@@ -50,19 +50,20 @@ public class PipePressureGame extends MiniGame {
     private void press() {
         // kąt wskazówki: -90 (lewo) … +90 (prawo); zielone pole w [greenStart, greenStart+18] od lewej
         double fromLeft = angle + 90;
-        if (fromLeft >= greenStart && fromLeft <= greenStart + 18) {
+        if (fromLeft >= greenStart - 2 && fromLeft <= greenStart + GREEN_WIDTH + 2) {
             hits++;
             status.setText("Trafienia: " + hits + " / 3");
             if (hits >= 3) succeed();
         } else {
             hits = Math.max(0, hits - 1);
             status.setText("Pudło! Trafienia: " + hits + " / 3");
+            miss();
         }
     }
 
     @Override
     protected void tick(double dt) {
-        t += dt * (1.2 + hits * 0.35);
+        t += dt * (0.55 + hits * 0.15);
         angle = Math.sin(t * 2.2) * 88;
         needleRot.setAngle(angle);
     }

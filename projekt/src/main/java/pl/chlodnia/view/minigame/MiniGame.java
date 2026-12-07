@@ -73,6 +73,11 @@ public abstract class MiniGame extends Pane {
 
     protected final boolean isFinished() { return finished; }
 
+    /** Sygnał nieudanej próby (dźwięk). */
+    protected final void miss() {
+        pl.chlodnia.view.audio.SoundManager.get().play(pl.chlodnia.view.audio.Sfx.FAIL);
+    }
+
     public void setOnSuccess(Runnable r) { this.onSuccess = r; }
     public MaintenanceTask getTask() { return task; }
 }

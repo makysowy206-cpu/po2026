@@ -58,6 +58,9 @@ public class PharmaAuditGame extends MiniGame {
             if (boxes.get(i).isSelected() != outOfRange.get(i)) wrong++;
         }
         if (wrong == 0) succeed();
-        else status.setText("Raport niezgodny: " + wrong + " błędnych pozycji.");
+        else {
+            miss();
+            status.setText("Raport niezgodny: " + wrong + " błędnych pozycji.");
+        }
     }
 }

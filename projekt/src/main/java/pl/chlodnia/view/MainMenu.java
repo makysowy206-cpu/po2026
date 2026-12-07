@@ -77,6 +77,7 @@ public class MainMenu extends StackPane {
         tutorial.setSelected(true);
         tutorial.setStyle("-fx-text-fill: #d6dde3; -fx-font-size: 14px;");
 
+        addEventHandler(javafx.event.ActionEvent.ACTION, e -> pl.chlodnia.view.audio.SoundManager.get().play(pl.chlodnia.view.audio.Sfx.CLICK));
         var start = Ui.button("▶  ROZPOCZNIJ ZMIANĘ", () -> {
             if (spin != null) spin.stop();
             app.startGame(selectedMode.get(), tutorial.isSelected());
@@ -86,7 +87,7 @@ public class MainMenu extends StackPane {
         var exit = Ui.button("Wyjdź", app::quit);
         exit.getStyleClass().add("fn-btn-danger");
 
-        Label hint = Ui.label("Mysz: PPM obrót • kółko zoom • ŚPM przesuw | Spacja pauza • 1–4 prędkość • H mapa ciepła • B Księga", "fn-muted");
+        Label hint = Ui.label("Mysz: PPM obrót • kółko zoom • ŚPM przesuw | Spacja pauza • 1–4 prędkość • H mapa ciepła • B Księga • M dźwięk", "fn-muted");
 
         VBox center = new VBox(14, title, subtitle, quote, spacer(18), modes, tutorial, spacer(6), start, exit, spacer(18), hint);
         center.setAlignment(Pos.CENTER);

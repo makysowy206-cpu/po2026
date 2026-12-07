@@ -58,6 +58,11 @@ public class EndlessMode implements GameModeStrategy {
     public String getModeName() { return "Tryb Endless"; }
 
     @Override
+    public int getRequiredStorageZones(int day) {
+        return Math.min(8, 1 + day / 2);
+    }
+
+    @Override
     public String getDescription() {
         return "Przetrwaj jak najdłużej — pogoda z każdym dniem jest bardziej bezlitosna.";
     }

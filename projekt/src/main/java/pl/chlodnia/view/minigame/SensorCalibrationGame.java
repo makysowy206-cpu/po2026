@@ -38,12 +38,18 @@ public class SensorCalibrationGame extends MiniGame {
         corrLbl.setLayoutY(128);
         Button ok = Ui.button("✔ Zatwierdź kalibrację", () -> {
             if (Math.abs(currentReading() - reference) <= 0.2) succeed();
-            else status.setText(String.format("Rozbieżność %.1f°C — za duża.", currentReading() - reference));
+            else { miss(); status.setText(String.format("Rozbieżność %.1f°C — za duża.", currentReading() - reference)); }
         });
         ok.setLayoutX(170);
         ok.setLayoutY(195);
+        Button minus = Ui.button("−0.1", () -> correction.setValue(correction.getValue() - 0.1));
+        Button plus = Ui.button("+0.1", () -> correction.setValue(correction.getValue() + 0.1));
+        minus.setLayoutX(40);
+        minus.setLayoutY(195);
+        plus.setLayoutX(420);
+        plus.setLayoutY(195);
         updateReading();
-        getChildren().addAll(refLbl, reading, corrLbl, correction, ok);
+        getChildren().addAll(refLbl, reading, corrLbl, correction, ok, minus, plus);
     }
 
     private double currentReading() { return reference + drift + correction.getValue(); }

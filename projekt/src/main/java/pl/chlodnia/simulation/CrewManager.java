@@ -100,6 +100,14 @@ public class CrewManager {
         }
     }
 
+    /** Ustawia skład załogi na starcie gry (gdy nie ma jeszcze przydzielonych tasków). */
+    public synchronized void resetTeam(int technicians) {
+        if (technicians < 0) throw new IllegalArgumentException("Liczba techników nie może być ujemna");
+        int busy = totalTechnicians - availableTechnicians;
+        totalTechnicians = Math.max(technicians, busy);
+        availableTechnicians = totalTechnicians - busy;
+    }
+
     public synchronized void hireTechnician() {
         totalTechnicians++;
         availableTechnicians++;

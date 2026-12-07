@@ -21,6 +21,8 @@ import pl.chlodnia.simulation.GameModeStrategy;
 import pl.chlodnia.simulation.MaintenanceTask;
 import pl.chlodnia.simulation.SimulationEngine;
 import pl.chlodnia.simulation.SimulationListener;
+import pl.chlodnia.view.audio.Sfx;
+import pl.chlodnia.view.audio.SoundManager;
 import pl.chlodnia.view.hud.CorePanel;
 import pl.chlodnia.view.hud.DirectiveBookDialog;
 import pl.chlodnia.view.hud.EndGameScreen;
@@ -40,6 +42,9 @@ import pl.chlodnia.view.world.WorldScene;
 public class GameView extends StackPane implements HudActions {
 
     private static final double HUD_REFRESH_SECONDS = 0.2;
+    /** Goły start: tylko Rdzeń, rampa, jeden technik i budżet na pierwsze komory. */
+    private static final double STARTING_BUDGET = 20000.0;
+    private static final int STARTING_TECHNICIANS = 1;
 
     private final Main app;
     private final GameModeStrategy mode;
@@ -63,13 +68,16 @@ public class GameView extends StackPane implements HudActions {
     private Object selection;
     private AnimationTimer loop;
     private double hudAccumulator;
+    private final SoundManager sound = SoundManager.get();
+    private long lastAlarmSoundMs;
 
     public GameView(Main app, GameModeStrategy mode, boolean showTutorial) {
         this.app = app;
         this.mode = mode;
-        this.map = new WarehouseMap();
+        this.map = WarehouseMap.bareStart();
         this.history = new EventHistoryService();
         this.engine = new SimulationEngine(map, history, mode, System.nanoTime());
+        engine.configureStart(STARTING_BUDGET, STARTING_TECHNICIANS);
         this.world = new WorldScene(engine);
 
         topHud = new TopHud(engine);
@@ -98,7 +106,7 @@ public class GameView extends StackPane implements HudActions {
         toasts.setPickOnBounds(false);
         toasts.setMaxSize(StackPane.USE_PREF_SIZE, StackPane.USE_PREF_SIZE);
         StackPane.setAlignment(toasts, Pos.TOP_CENTER);
-        StackPane.setMargin(toasts, new Insets(90, 0, 0, 0));
+        StackPane.setMargin(toasts, new Insets(175, 0, 0, 0));
         overlays.setPickOnBounds(false);
 
         getChildren().addAll(world.getSubScene(), hud, toasts, overlays);
@@ -107,6 +115,8 @@ public class GameView extends StackPane implements HudActions {
         attachListener();
         setFocusTraversable(true);
         addEventFilter(KeyEvent.KEY_PRESSED, this::onKey);
+        // każdy przycisk HUD "klika"
+        addEventHandler(javafx.event.ActionEvent.ACTION, e -> sound.play(Sfx.CLICK));
 
         engine.start();
         startLoop();
@@ -140,6 +150,8 @@ public class GameView extends StackPane implements HudActions {
         inspector.refresh();
         taskBar.refresh();
         if (directiveDialog != null) directiveDialog.refresh();
+        FrostCore core = map.getFrostCore();
+        sound.setMachineIntensity(core.isShutdown() ? 0 : core.getPowerLevel() / 5.0 * 0.8 + (core.isOverdriveActive() ? 0.2 : 0));
     }
 
     private void attachListener() {
@@ -147,7 +159,24 @@ public class GameView extends StackPane implements HudActions {
             // HUD odświeża się sam w pętli animacji — te zdarzenia nie wymagają reakcji
             @Override public void onClockTick(int day, String timeStr) {}
             @Override public void onStateUpdated() {}
-            @Override public void onAlarmRaised(StorageZone zone, String title, String message, boolean isCritical) {}
+            @Override public void onAlarmRaised(StorageZone zone, String title, String message, boolean isCritical) {
+                long now = System.currentTimeMillis();
+                if (isCritical && now - lastAlarmSoundMs > 6000) {
+                    lastAlarmSoundMs = now;
+                    sound.play(Sfx.ALARM);
+                }
+            }
+
+            @Override
+            public void onTaskCreated(MaintenanceTask task) { sound.play(Sfx.PING); }
+
+            @Override
+            public void onTaskCompleted(MaintenanceTask task, boolean manual) {
+                sound.play(manual ? Sfx.CHIME : Sfx.STEAM);
+            }
+
+            @Override
+            public void onNewDay(int day, double revenue) { sound.play(Sfx.NEW_DAY); }
             @Override public void onAlarmResolved(StorageZone zone, String message) {}
 
             @Override
@@ -158,12 +187,14 @@ public class GameView extends StackPane implements HudActions {
 
             @Override
             public void onBuildingConstructed(Building building) {
+                sound.play(Sfx.BUILD);
                 world.rebuildSectors();
                 select(building.getSector().getZone() != null ? building.getSector().getZone() : building);
             }
 
             @Override
             public void onGameOver(boolean victory, String message) {
+                sound.play(victory ? Sfx.VICTORY : Sfx.DEFEAT);
                 closeDialog();
                 showDialog(new EndGameScreen(engine, victory, message, app::showMainMenu,
                         () -> app.startGame(freshCopy(mode), false)), false);
@@ -211,6 +242,9 @@ public class GameView extends StackPane implements HudActions {
 
     @Override
     public void toggleHeatmap() { world.toggleHeatmap(); }
+
+    @Override
+    public boolean toggleSound() { return sound.toggleMute(); }
 
     @Override
     public void openTutorial() {
@@ -296,6 +330,7 @@ public class GameView extends StackPane implements HudActions {
             case DIGIT3: engine.setSpeedMultiplier(5); break;
             case DIGIT4: engine.setSpeedMultiplier(10); break;
             case H: toggleHeatmap(); break;
+            case M: toggleSound(); break;
             case B: openDirectiveBook(); break;
             case F: world.focusOn(selection != null ? selection : map.getFrostCore()); break;
             default:

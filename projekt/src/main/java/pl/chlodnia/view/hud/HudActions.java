@@ -15,4 +15,7 @@ public interface HudActions {
     void toggleHeatmap();
 
     void openTutorial();
+
+    /** Włącza/wyłącza dźwięk; zwraca true, gdy wyciszono. */
+    boolean toggleSound();
 }

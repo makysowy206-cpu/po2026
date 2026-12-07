@@ -25,6 +25,7 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) {
         this.primaryStage = stage;
+        pl.chlodnia.view.audio.SoundManager.get(); // synteza dźwięków w tle już w menu
 
         stage.setTitle("FROSTNET // Chłodnia Pierścieniowa");
         stage.setMinWidth(1024);

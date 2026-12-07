@@ -11,15 +11,16 @@ import javafx.scene.layout.VBox;
 public class TutorialOverlay extends StackPane {
 
     private static final String[][] STEPS = {
-            {"Witaj w FROSTNET", "Zarządzasz pierścieniową chłodnią w czasie fali upałów. Twoim celem jest utrzymać towar w normie, "
-                    + "a Zaufanie klientów powyżej zera i Kryzys poniżej 100%.", "CENTER"},
+            {"Witaj w FROSTNET", "Zaczynasz od zera: masz Rdzeń, rampę załadunkową, jednego technika i 20 000 PLN. "
+                    + "Zbuduj chłodnię, utrzymaj towar w normie przez falę upałów, a Zaufanie klientów powyżej zera i Kryzys poniżej 100%.", "CENTER"},
             {"Rdzeń FrostNet", "Panel po lewej steruje Rdzeniem w centrum mapy. Wyższa moc to więcej chłodu dla stref, które się nagrzewają, "
                     + "ale też większe zużycie energii. Overdrive daje +50% chłodu, lecz szybko przegrzewa Rdzeń — przy 100% stresu nastąpi awaria.", "CENTER_LEFT"},
             {"Pogoda", "Termometr i prognoza na 5 dni są w lewym górnym rogu. Najcieplej jest około 15:00, a fale upałów nadchodzą od drugiego dnia.", "TOP_LEFT"},
             {"Usterki i technicy", "Gdy coś się psuje, nad budynkiem pojawia się żółty romb, a task trafia na dolny pasek. "
                     + "Kliknij strefę i napraw usterkę ręcznie w mini-grze (więcej Zaufania) albo wyślij technika, który dojdzie na miejsce i zrobi to w tle.", "BOTTOM_CENTER"},
-            {"Budowa", "Wolne sektory z palikami można zabudować. Stacja agregatów wzmacnia sąsiednią strefę, warsztat daje technika, "
-                    + "a nowa komora magazynowa zwiększa dzienny przychód z kontraktów.", "CENTER_RIGHT"},
+            {"Budowa", "Kliknij wolny sektor z palikami i wybierz komorę: magazyn suchy jest tani, chłodnia leków płaci najlepiej, ale łatwo ją przegrzać. "
+                    + "Wewnętrzne pierścienie mają lepszą izolację. Każda komora co dobę daje przychód z kontraktów, a klienci co dwa dni oczekują kolejnej komory (licznik „Komory” u góry) — za każdą brakującą spada Zaufanie. "
+                    + "Stacja agregatów wzmacnia sąsiednią strefę, a warsztat daje kolejnego technika.", "CENTER_RIGHT"},
             {"Dyrektywy i sterowanie", "Księga Dyrektyw [B] zawiera trwałe decyzje, które zmieniają Zaufanie i Kryzys. Kamera: prawy przycisk myszy obraca, kółko przybliża, "
                     + "WASD przesuwa. Spacja pauzuje grę, klawisze 1–4 zmieniają prędkość, H włącza mapę ciepła. Powodzenia!", "CENTER"}
     };

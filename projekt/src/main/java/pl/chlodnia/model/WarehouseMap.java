@@ -24,13 +24,28 @@ public class WarehouseMap {
     private final List<Building> buildings = new CopyOnWriteArrayList<>();
     private final FrostCore frostCore = new FrostCore("CORE_01", "Rdzeń FrostNet", 17, 10);
 
+    /** Pełny, klasyczny układ: 5 stref + rampa (używany w testach i jako scenariusz demonstracyjny). */
     public WarehouseMap() {
+        this(true);
+    }
+
+    private WarehouseMap(boolean fullLayout) {
         initializeGrid();
-        createZones();
-        createWallsAndDoors();
-        createEquipmentAndCargo();
+        if (fullLayout) {
+            createZones();
+            createWallsAndDoors();
+            createEquipmentAndCargo();
+        }
         createLoadingDock();
         createRingsAndWindows();
+    }
+
+    /**
+     * "Goły start": tylko Rdzeń i rampa załadunkowa, wszystkie pozostałe sektory wolne —
+     * komory magazynowe gracz buduje sam.
+     */
+    public static WarehouseMap bareStart() {
+        return new WarehouseMap(false);
     }
 
     /** Rampa załadunkowa — strefa zewnętrznego pierścienia (bez reprezentacji na starej siatce 2D). */
@@ -60,13 +75,6 @@ public class WarehouseMap {
         RingLayer ring2 = new RingLayer(2, "Pierścień II - Buforowy", 0.75);
         RingLayer ring3 = new RingLayer(3, "Pierścień III - Zewnętrzny", 0.55);
 
-        ring1.addSector(getZoneById(ZoneId.FREEZER));
-        ring1.addSector(getZoneById(ZoneId.PHARMA_COLD));
-        ring2.addSector(getZoneById(ZoneId.DEEP_FREEZE));
-        ring2.addSector(getZoneById(ZoneId.FOOD_COLD));
-        ring3.addSector(getZoneById(ZoneId.DRY_STORAGE));
-        ring3.addSector(getZoneById(ZoneId.LOADING_DOCK));
-
         rings.add(ring1);
         rings.add(ring2);
         rings.add(ring3);
@@ -78,12 +86,12 @@ public class WarehouseMap {
                 sectors.add(new RingSector(r + 1, i, n, -90.0 + i * 360.0 / n));
             }
         }
-        getSector(1, 0).assignZone(getZoneById(ZoneId.FREEZER));
-        getSector(1, 2).assignZone(getZoneById(ZoneId.PHARMA_COLD));
-        getSector(2, 1).assignZone(getZoneById(ZoneId.DEEP_FREEZE));
-        getSector(2, 4).assignZone(getZoneById(ZoneId.FOOD_COLD));
-        getSector(3, 2).assignZone(getZoneById(ZoneId.DRY_STORAGE));
-        getSector(3, 6).assignZone(getZoneById(ZoneId.LOADING_DOCK));
+        placeInitialZone(ZoneId.FREEZER, 1, 0);
+        placeInitialZone(ZoneId.PHARMA_COLD, 1, 2);
+        placeInitialZone(ZoneId.DEEP_FREEZE, 2, 1);
+        placeInitialZone(ZoneId.FOOD_COLD, 2, 4);
+        placeInitialZone(ZoneId.DRY_STORAGE, 3, 2);
+        placeInitialZone(ZoneId.LOADING_DOCK, 3, 6);
 
         int n = 1;
         for (StorageZone zone : zones) {
@@ -92,6 +100,13 @@ public class WarehouseMap {
                     zone.getTileX() + zone.getTileWidth() - 1, zone.getTileY(), zone.getId());
             zone.getWindows().add(window);
         }
+    }
+
+    private void placeInitialZone(ZoneId id, int ring, int sector) {
+        StorageZone zone = getZoneById(id);
+        if (zone == null) return;
+        getRing(ring).addSector(zone);
+        getSector(ring, sector).assignZone(zone);
     }
 
     private void initializeGrid() {

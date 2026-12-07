@@ -64,8 +64,8 @@ public class TopHud extends HBox {
         res.setHgap(8);
         res.setVgap(3);
         res.addRow(0, Ui.label("💰 Budżet", "fn-label"), budgetLbl);
-        res.addRow(1, Ui.label("📈 Wczoraj", "fn-label"), revenueLbl);
-        res.addRow(2, Ui.label("⚡ Energia", "fn-label"), energyLbl);
+        res.addRow(1, Ui.label("📈 Bilans doby", "fn-label"), revenueLbl);
+        res.addRow(2, Ui.label("🏭 Komory", "fn-label"), energyLbl);
         res.addRow(3, Ui.label("👷 Technicy", "fn-label"), crewLbl);
         VBox stability = new VBox(3,
                 new HBox(6, Ui.label("ZAUFANIE", "fn-title"), Ui.grow(), trustLbl), trustBar,
@@ -95,8 +95,12 @@ public class TopHud extends HBox {
 
         budgetLbl.setText(String.format("%,.0f PLN", engine.getBudget()));
         Ui.setState(budgetLbl, engine.getBudget() < 5000 ? "fn-bad" : "fn-value");
-        revenueLbl.setText(engine.getLastDailyRevenue() > 0 ? String.format("+%,.0f PLN", engine.getLastDailyRevenue()) : "—");
-        energyLbl.setText(String.format("%,.0f kWh", engine.getEnergyKwh()));
+        revenueLbl.setText(engine.getCurrentDay() <= 1 && engine.getLastDailyRevenue() == 0
+                ? String.format("dziś koszty −%,.0f", engine.getCostsToday())
+                : String.format("+%,.0f / −%,.0f", engine.getLastDailyRevenue(), engine.getLastDailyCosts()));
+        int have = engine.getMap().getZones().size(), need = engine.getRequiredStorageZones();
+        energyLbl.setText(have + " / " + need + " oczekiwanych" + (have < need ? " ⚠" : ""));
+        Ui.setState(energyLbl, have < need ? "fn-bad" : "fn-value");
         crewLbl.setText(engine.getCrewManager().getAvailableTechnicians() + " / " + engine.getCrewManager().getTotalTechnicians() + " wolnych");
 
         TrustAndCrisisModel s = engine.getStabilityModel();

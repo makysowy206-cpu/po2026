@@ -62,6 +62,12 @@ public class SimulationEngine {
     /** Pobór elektryczny agregatu jako ułamek jego mocy chłodniczej. */
     static final double UNIT_ELECTRIC_RATIO = 0.3;
     private volatile double lastDailyRevenue = 0.0;
+    private volatile double lastDailyCosts = 0.0;
+    private double costsToday = 0.0;
+    /** Dzienna pensja jednego technika [PLN]. */
+    public static final double TECHNICIAN_DAILY_WAGE = 400.0;
+    /** Kara za każdą brakującą komorę względem oczekiwań klientów (na dobę). */
+    public static final double MISSING_ZONE_TRUST_PENALTY = 10.0, MISSING_ZONE_CRISIS_PENALTY = 5.0;
     private int tasksCompleted = 0;
 
     // Czas w grze (Dzień 1, 08:00:00)
@@ -275,6 +281,7 @@ public class SimulationEngine {
         energyKwh += kwh;
         double price = ENERGY_PRICE_PLN_PER_KWH * energyPriceMultiplier * (weather.isGridStress() ? 2.0 : 1.0);
         budget = Math.max(0.0, budget - kwh * price);
+        costsToday += kwh * price;
     }
 
     // ===================== FROSTNET: ekonomia i budowa =====================
@@ -283,10 +290,10 @@ public class SimulationEngine {
     static double productDailyValue(Product p) {
         switch (p.getCategory()) {
             case PHARMA_VACCINE:
-            case PHARMA_INSULIN: return 500.0;
-            case FOOD_FROZEN: return 300.0;
-            case FOOD_FRESH: return 250.0;
-            default: return 120.0;
+            case PHARMA_INSULIN: return 1200.0;
+            case FOOD_FROZEN: return 700.0;
+            case FOOD_FRESH: return 500.0;
+            default: return 300.0;
         }
     }
 
@@ -307,13 +314,28 @@ public class SimulationEngine {
 
     private void onNewDay() {
         double revenue = computeDailyRevenue();
+        double wages = crewManager.getTotalTechnicians() * TECHNICIAN_DAILY_WAGE;
+        budget = Math.max(0.0, budget - wages);
+        costsToday += wages;
+        int missing = getMissingStorageZones();
+        if (missing > 0) {
+            stabilityModel.adjustTrust(-MISSING_ZONE_TRUST_PENALTY * missing);
+            stabilityModel.adjustCrisis(MISSING_ZONE_CRISIS_PENALTY * missing);
+        }
+        // kara mogła zakończyć grę — sprawdzamy od razu, zanim regeneracja w tym samym kroku podniesie Zaufanie
+        if (stabilityModel.isGameOver()) finishGame(false, stabilityModel.getGameOverReason());
         lastDailyRevenue = revenue;
+        lastDailyCosts = costsToday;
+        costsToday = 0.0;
         budget += revenue;
         WeatherDay w = weatherForecast.getDay(currentDay);
         WarehouseEvent evt = new WarehouseEvent("DAY-" + nextEventId(), WarehouseEventType.DAILY_REPORT, EventSeverity.INFO,
                 currentDay, "00:00:00", null, null, "DZIEŃ " + currentDay,
-                String.format("Przychód z kontraktów: +%.0f PLN. Prognoza: %s %s (do %.0f°C).",
-                        revenue, w.getCondition().getIcon(), w.getCondition().getLabel(), w.getPeakAmbientTemp()));
+                String.format("Przychód: +%.0f PLN, koszty (energia, pensje, kary): −%.0f PLN. %s Prognoza: %s %s (do %.0f°C).",
+                        revenue, lastDailyCosts,
+                        missing > 0 ? String.format("Klienci oczekują %d komór — brakuje %d, Zaufanie spada!", getRequiredStorageZones(), missing)
+                                : String.format("Klienci oczekują %d komór — wymaganie spełnione.", getRequiredStorageZones()),
+                        w.getCondition().getIcon(), w.getCondition().getLabel(), w.getPeakAmbientTemp()));
         evt.resolve();
         eventHistoryService.addEvent(evt);
         emitEvent(evt);
@@ -830,6 +852,7 @@ public class SimulationEngine {
             evt.updateActiveTime(deltaSeconds, penaltyRate);
             double loss = penaltyRate * deltaSeconds;
             this.totalLosses += loss;
+            this.costsToday += loss;
             this.budget = Math.max(0.0, this.budget - loss);
         }
     }
@@ -939,6 +962,25 @@ public class SimulationEngine {
     public boolean isGameFinished() { return gameFinished; }
     public boolean isVictory() { return victory; }
     public double getLastDailyRevenue() { return lastDailyRevenue; }
+    /** Liczba komór oczekiwana dziś przez klientów (łącznie z rampą). */
+    public int getRequiredStorageZones() { return gameMode.getRequiredStorageZones(currentDay); }
+
+    /** Ile komór brakuje do oczekiwań klientów. */
+    public int getMissingStorageZones() { return Math.max(0, getRequiredStorageZones() - map.getZones().size()); }
+
+    /** Koszty poprzedniej doby: energia, pensje i kary za aktywne awarie. */
+    public double getLastDailyCosts() { return lastDailyCosts; }
+    /** Koszty bieżącej doby (narastająco). */
+    public synchronized double getCostsToday() { return costsToday; }
+
+    /**
+     * Warunki startowe rozgrywki ("goły start"): budżet i liczebność załogi.
+     * Wywoływane przed {@link #start()}.
+     */
+    public synchronized void configureStart(double startingBudget, int technicians) {
+        this.budget = Math.max(0.0, startingBudget);
+        crewManager.resetTeam(technicians);
+    }
     public int getTasksCompleted() { return tasksCompleted; }
     public String getCurrentTimeString() { return getTimeString(); }
     public EventHistoryService getEventHistoryService() { return eventHistoryService; }

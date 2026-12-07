@@ -204,10 +204,15 @@ package "pl.chlodnia.model" {
     }
 
     enum BuildingType {
-        COOLER_STATION
-        WORKSHOP
+        STORAGE_DRY
+        STORAGE_FOOD_COLD
+        STORAGE_FREEZER
+        STORAGE_DEEP_FREEZE
+        STORAGE_PHARMA
         STORAGE_EXPANSION_COLD
         STORAGE_EXPANSION_FREEZER
+        COOLER_STATION
+        WORKSHOP
         +getCost(): double
         +getCreatedZoneId(): ZoneId
     }
@@ -226,6 +231,11 @@ package "pl.chlodnia.model" {
     class CoolerStation
     class Workshop
     class StorageExpansion
+
+    class ZoneBlueprints {
+        +{static} create(id: ZoneId, prefix: String): StorageZone
+    }
+    StorageExpansion ..> ZoneBlueprints
 
     MapObject <|-- Building
     Building <|-- CoolerStation
@@ -274,6 +284,7 @@ package "pl.chlodnia.simulation" {
         +generateWeatherSchedule(): List<WeatherDay>
         +isVictoryReached(day: int, trust: double, crisis: double): boolean
         +getModeName(): String
+        +getRequiredStorageZones(day: int): int
     }
 
     class SevenDaysScenarioMode
@@ -397,6 +408,8 @@ package "pl.chlodnia.simulation" {
         +resolveTaskManually(task: MaintenanceTask): boolean
         +signDirective(id: String): boolean
         +constructBuilding(s: RingSector, t: BuildingType): Building
+        +configureStart(budget: double, technicians: int): void
+        +getRequiredStorageZones(): int
         -computeDailyRevenue(): double
     }
 
@@ -477,10 +490,24 @@ package "pl.chlodnia.view.hud" {
     TaskBar --> HudActions
 }
 
+package "pl.chlodnia.view.audio" {
+    class SoundManager <<Singleton>> {
+        +{static} get(): SoundManager
+        +play(s: Sfx): void
+        +setMachineIntensity(v: double): void
+        +toggleMute(): boolean
+    }
+    enum Sfx
+    class Synth
+    SoundManager ..> Synth
+    SoundManager --> Sfx
+}
+
 package "pl.chlodnia.view.minigame" {
     abstract class MiniGame {
         +start(): void
         #succeed(): void
+        #miss(): void
         +{abstract} getInstructions(): String
         #{abstract} build(): void
         #tick(dt: double): void
@@ -509,6 +536,7 @@ package "pl.chlodnia.view.minigame" {
 GameView ..|> HudActions
 GameView --> SimulationEngine
 GameView --> WorldScene
+GameView --> SoundManager
 GameView --> TopHud
 GameView --> CorePanel
 GameView --> InspectorPanel
