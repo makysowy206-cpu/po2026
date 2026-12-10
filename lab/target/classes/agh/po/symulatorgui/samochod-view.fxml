@@ -7,8 +7,9 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.*?>
 
+
 <!-- BorderPane dzieli okno: srodek = mapa, gora = wybor samochodu, dol = deska rozdzielcza -->
-<BorderPane prefHeight="600.0" prefWidth="1000.0" style="-fx-base: #2b2d31; -fx-background-color: #141517; -fx-control-inner-background: #0c0d0f; -fx-focus-color: #ff8a2a; -fx-faint-focus-color: transparent; -fx-font-family: 'Franklin Gothic Medium'; -fx-font-size: 13px;" xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml">
+<BorderPane fx:controller="agh.po.symulatorgui.SamochodController" prefHeight="600.0" prefWidth="1000.0" style="-fx-base: #2b2d31; -fx-background-color: #141517; -fx-control-inner-background: #0c0d0f; -fx-focus-color: #ff8a2a; -fx-faint-focus-color: transparent; -fx-font-family: 'Franklin Gothic Medium'; -fx-font-size: 13px;" xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml">
 
    <!-- MAPA: zielony StackPane zajmuje cale wolne miejsce i trzyma parking na srodku -->
    <center>
@@ -157,8 +158,8 @@
                   </GridPane>
                   <HBox spacing="6.0">
                      <children>
-                        <Button fx:id="wlaczButton" maxWidth="Infinity" mnemonicParsing="false" style="-fx-base: #b3141f;" HBox.hgrow="ALWAYS" text="Włącz" />
-                        <Button fx:id="wylaczButton" maxWidth="Infinity" mnemonicParsing="false" HBox.hgrow="ALWAYS" text="Wyłącz" />
+                        <Button fx:id="wlaczButton" onAction="#onWlacz" maxWidth="Infinity" mnemonicParsing="false" style="-fx-base: #b3141f;" HBox.hgrow="ALWAYS" text="Włącz" />
+                        <Button fx:id="wylaczButton" onAction="#onWylacz" maxWidth="Infinity" mnemonicParsing="false" HBox.hgrow="ALWAYS" text="Wyłącz" />
                      </children>
                   </HBox>
                </children>
@@ -194,8 +195,8 @@
                   <TextField fx:id="biegTextField" alignment="CENTER" editable="false" focusTraversable="false" maxWidth="90.0" style="-fx-background-color: transparent; -fx-text-fill: #ff8a2a; -fx-font-size: 44px; -fx-padding: 0;" text="0" />
                   <HBox spacing="6.0">
                      <children>
-                        <Button fx:id="zmniejszBiegButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Bieg w dół" />
-                        <Button fx:id="zwiekszBiegButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Bieg w górę" />
+                        <Button fx:id="zmniejszBiegButton" onAction="#zmniejszBiegButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Bieg w dół" />
+                        <Button fx:id="zwiekszBiegButton" onAction="#zwiekszBiegButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Bieg w górę" />
                      </children>
                   </HBox>
                   <HBox alignment="CENTER" spacing="8.0">
@@ -206,8 +207,10 @@
                   </HBox>
                   <HBox spacing="6.0">
                      <children>
-                        <Button fx:id="wcisnijSprzegloButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Wciśnij" />
-                        <Button fx:id="zwolnijSprzegloButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Zwolnij" />
+                        <Button fx:id="wcisnijSprzegloButton"
+                               onAction="#wcisnijSprzegloButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Wciśnij" />
+                        <Button fx:id="zwolnijSprzegloButton"
+                               onAction="#zwolnijSprzegloButton" maxWidth="Infinity" mnemonicParsing="false" prefWidth="88" text="Zwolnij" />
                      </children>
                   </HBox>
                </children>
