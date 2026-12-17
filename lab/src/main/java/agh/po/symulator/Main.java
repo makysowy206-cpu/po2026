@@ -2,7 +2,7 @@ package agh.po.symulator;
 
 public class Main {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
 
         // 1. skladamy auto z czesci
         Sprzeglo sprzeglo = new Sprzeglo("Sprzeglo", "Sachs", 10, 800, false);
@@ -16,14 +16,18 @@ public class Main {
 
         // 3. odpalamy i wrzucamy jedynke
         auto.wlacz();
+        auto.wcisnijSprzeglo();
         auto.zwiekszBieg();
+        auto.zwolnijSprzeglo();
         System.out.println(auto.getModel() + " start " + auto.getAktualnaPozycja().getPozycja());
 
         // 4. jedziemy: co krok dodajemy gazu, co czwarty krok wyzszy bieg
         for (int i = 1; i <= 12; i++) {
             auto.dodajGazu();
             if (i % 4 == 0) {
+                auto.wcisnijSprzeglo();
                 auto.zwiekszBieg();
+                auto.zwolnijSprzeglo();
             }
             auto.jedzDo(cel, dt);
             System.out.println("KROK " + i + " Bieg " + auto.getAktualnyBieg() + " Obroty " + auto.getObroty()

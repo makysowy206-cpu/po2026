@@ -52,4 +52,9 @@ public class Pozycja {
         aktualizujPozycje(dx, dy);
 
     }
+
+    public boolean rowna(Pozycja inna) {
+        return Math.abs(this.x - inna.x) < 1e-6 && Math.abs(this.y - inna.y) < 1e-6;
+    }
+
 }

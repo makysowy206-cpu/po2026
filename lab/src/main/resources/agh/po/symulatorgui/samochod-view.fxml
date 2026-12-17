@@ -34,7 +34,7 @@
                   <SVGPath content="M260 176H310V170L328 180L310 190V184H260ZM640 176H690V170L708 180L690 190V184H640ZM328 126H278V120L260 130L278 140V134H328ZM708 126H658V120L640 130L658 140V134H708Z" fill="#c9cbd0" />
 
                   <!-- IKONA SAMOCHODU -->
-                  <ImageView fx:id="carImageView" fitWidth="56.0" layoutX="132.0" layoutY="167.0" preserveRatio="true">
+                  <ImageView fx:id="carImageView" fitWidth="56.0" layoutX="0.0" layoutY="0.0" preserveRatio="true">
                      <image><Image url="@/images/car.png" /></image>
                   </ImageView>
 
@@ -61,76 +61,10 @@
                <children>
                   <Label text="Samochód" />
                   <ComboBox fx:id="carComboBox" prefWidth="220.0" promptText="Wybierz samochód" />
-                  <Button fx:id="usunButton" maxWidth="Infinity" mnemonicParsing="false" text="Usuń" />
+                  <Button fx:id="dodajNowyButton" onAction="#onAddCarButton" mnemonicParsing="false" style="-fx-base: #b3141f;" text="Dodaj nowy" />
+                  <Button fx:id="usunButton" onAction="#onUsun" maxWidth="Infinity" mnemonicParsing="false" text="Usuń" />
                </children>
             </HBox>
-
-            <!-- NOWY SAMOCHOD: TitledPane sam sie rozwija i zwija po kliknieciu, bez kodu w Javie -->
-            <TitledPane fx:id="nowySamochodTitledPane" expanded="false" text="Dodaj nowy samochód">
-               <content>
-                  <HBox alignment="TOP_CENTER" spacing="24.0" style="-fx-background-color: #1c1d20; -fx-padding: 12;">
-                     <children>
-                        <VBox spacing="6.0">
-                           <children>
-                              <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Samochód" />
-                              <GridPane hgap="8.0" vgap="4.0">
-                                 <children>
-                                    <Label text="Model" GridPane.rowIndex="0" />
-                                    <TextField fx:id="nowyModelTextField" prefWidth="110" text="" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                                    <Label text="Nr rej." GridPane.rowIndex="1" />
-                                    <TextField fx:id="nowyNrTextField" prefWidth="110" text="" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                    <Label text="Prędkość max" GridPane.rowIndex="2" />
-                                    <TextField fx:id="nowaPredkoscTextField" prefWidth="110" text="200" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                                 </children>
-                              </GridPane>
-                           </children>
-                        </VBox>
-                        <VBox spacing="6.0">
-                           <children>
-                              <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Silnik" />
-                              <GridPane hgap="8.0" vgap="4.0">
-                                 <children>
-                                    <Label text="Waga (kg)" GridPane.rowIndex="0" />
-                                    <TextField fx:id="nowaWagaSilnikaTextField" prefWidth="60" text="150" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                                    <Label text="Max obroty" GridPane.rowIndex="1" />
-                                    <TextField fx:id="noweObrotyTextField" prefWidth="60" text="6800" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                 </children>
-                              </GridPane>
-                           </children>
-                        </VBox>
-                        <VBox spacing="6.0">
-                           <children>
-                              <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Skrzynia biegów" />
-                              <GridPane hgap="8.0" vgap="4.0">
-                                 <children>
-                                    <Label text="Waga (kg)" GridPane.rowIndex="0" />
-                                    <TextField fx:id="nowaWagaSkrzyniTextField" prefWidth="60" text="60" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                                    <Label text="Liczba biegów" GridPane.rowIndex="1" />
-                                    <TextField fx:id="noweBiegiTextField" prefWidth="60" text="6" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                 </children>
-                              </GridPane>
-                           </children>
-                        </VBox>
-                        <VBox spacing="6.0">
-                           <children>
-                              <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Sprzęgło" />
-                              <GridPane hgap="8.0" vgap="4.0">
-                                 <children>
-                                    <Label text="Waga (kg)" GridPane.rowIndex="0" />
-                                    <TextField fx:id="nowaWagaSprzeglaTextField" prefWidth="60" text="10" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                                 </children>
-                              </GridPane>
-                           </children>
-                        </VBox>
-                        <VBox spacing="6.0">
-                           <children>
-                              <Button fx:id="dodajNowyButton" maxWidth="Infinity" mnemonicParsing="false" style="-fx-base: #b3141f;" text="Dodaj samochód" />
-                           </children>
-                        </VBox>
-                     </children>
-                  </HBox>
-               </content>
-            </TitledPane>
          </children>
       </VBox>
    </top>
@@ -242,8 +176,8 @@
             <VBox alignment="CENTER" spacing="8.0">
                <children>
                   <Label style="-fx-font-size: 15px; -fx-text-fill: #ff8a2a;" text="Gaz" />
-                  <Button fx:id="dodajGazuButton" mnemonicParsing="false" prefHeight="84.0" prefWidth="96.0" text="Dodaj gazu" />
-                  <Button fx:id="ujmijGazuButton" mnemonicParsing="false" prefHeight="44.0" prefWidth="96.0" text="Ujmij gazu" />
+                  <Button fx:id="dodajGazuButton" onAction="#dodajGazuButton" mnemonicParsing="false" prefHeight="84.0" prefWidth="96.0" text="Dodaj gazu" />
+                  <Button fx:id="ujmijGazuButton" onAction="#ujmijGazuButton" mnemonicParsing="false" prefHeight="44.0" prefWidth="96.0" text="Ujmij gazu" />
                </children>
             </VBox>
          </children>

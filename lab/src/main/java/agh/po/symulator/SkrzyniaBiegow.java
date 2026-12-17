@@ -15,14 +15,20 @@ public class SkrzyniaBiegow extends Komponent {
     }
 
     // biegi mozna zmieniac tylko przy wcisnietym sprzegle
-    public void zwiekszBieg() {
-        if (sprzeglo.isWcisniete() && aktualnyBieg < iloscBiegow) {
+    public void zwiekszBieg() throws Exception {
+        if (!sprzeglo.isWcisniete()) {
+            throw new Exception("Nie można zmienić biegu bez wciśniętego sprzęgła!");
+        }
+        if (aktualnyBieg < iloscBiegow) {
             aktualnyBieg++;
         }
     }
 
-    public void zmniejszBieg() {
-        if (sprzeglo.isWcisniete() && aktualnyBieg > -1) {
+    public void zmniejszBieg() throws Exception {
+        if (!sprzeglo.isWcisniete()) {
+            throw new Exception("Nie można zmienić biegu bez wciśniętego sprzęgła!");
+        }
+        if (aktualnyBieg > -1) {
             aktualnyBieg--;
         }
     }

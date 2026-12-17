@@ -7,11 +7,11 @@ import static org.junit.Assert.*;
 public class SamochodTest {
 
     @Test
-    public void bezSprzeglaBiegSieNieZmienia() {
+    public void bezSprzeglaBiegSieNieZmienia() throws Exception {
         Sprzeglo sprzeglo = new Sprzeglo("Sprzeglo", "Sachs", 10, 800, false);
         SkrzyniaBiegow skrzynia = new SkrzyniaBiegow("Skrzynia", "ZF", 60, 5000, 5, sprzeglo);
 
-        skrzynia.zwiekszBieg();
+        assertThrows(Exception.class, skrzynia::zwiekszBieg);
         assertEquals(0, skrzynia.getAktualnyBieg());
 
         sprzeglo.wcisnij();
@@ -20,12 +20,13 @@ public class SamochodTest {
     }
 
     @Test
-    public void biegiMieszczaSieWZakresie() {
+    public void biegiMieszczaSieWZakresie() throws Exception {
         Sprzeglo sprzeglo = new Sprzeglo("Sprzeglo", "Sachs", 10, 800, false);
         SkrzyniaBiegow skrzynia = new SkrzyniaBiegow("Skrzynia", "ZF", 60, 5000, 5, sprzeglo);
         Silnik silnik = new Silnik("Silnik", 150, 12000, 1800, "BMW");
         Samochod auto = new Samochod(silnik, skrzynia, new Pozycja(0, 0), "KR 12345", "M3", 100);
 
+        auto.wcisnijSprzeglo();
         for (int i = 0; i < 20; i++) auto.zwiekszBieg();
         assertEquals(5, auto.getAktualnyBieg());
 
